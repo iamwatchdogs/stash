@@ -1,0 +1,92 @@
+#:schema https://www.schemastore.org/prek.json
+
+# Native prek configuration. Install/run with:
+#   uv tool install prek
+#   prek install
+#   prek run --all-files
+#   prek run --hook-stage pre-push --all-files
+#   prek run --hook-stage manual just-audit
+
+# prek-only gate. Upstream pre-commit's `minimum_pre_commit_version` is ignored by prek.
+minimum_prek_version = "0.6.0"
+
+# Git shims created by `prek install` when no --hook-type is passed. A shim
+# decides WHEN Git invokes prek; a hook's `stages` decides WHICH hooks run.
+default_install_hook_types = ["pre-commit", "pre-push", "commit-msg"]
+
+# Fallback for hooks that do not declare their own `stages`.
+default_stages = ["pre-commit", "pre-push", "manual"]
+
+# File hygiene: prek's native Rust implementations of pre-commit-hooks.
+[[repos]]
+repo = "builtin"
+hooks = [
+  { id = "trailing-whitespace" },
+  { id = "end-of-file-fixer" },
+  { id = "mixed-line-ending", args = [
+    "--fix=lf",
+  ] },
+  { id = "check-toml" },
+  { id = "check-added-large-files", args = [
+    "--maxkb=1024",
+  ] },
+  { id = "check-merge-conflict" },
+  { id = "detect-private-key" },
+]
+
+[[repos]]
+repo = "https://github.com/gitleaks/gitleaks"
+rev = "v8.30.1"
+hooks = [{ id = "gitleaks", stages = ["pre-commit", "pre-push"] }]
+
+[[repos]]
+repo = "https://github.com/compilerla/conventional-pre-commit"
+rev = "v4.5.0"
+hooks = [
+  { id = "conventional-pre-commit", stages = [
+    "commit-msg",
+  ], args = [
+    "--verbose",
+  ] },
+]
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "just-check"
+name = "just check (fmt + clippy)"
+entry = "just check"
+language = "system"
+pass_filenames = false
+always_run = true
+require_serial = true
+verbose = true
+stages = ["pre-commit", "pre-push", "manual"]
+
+[[repos.hooks]]
+id = "just-test"
+name = "just test (nextest, cargo test fallback)"
+entry = "just test"
+language = "system"
+pass_filenames = false
+always_run = true
+require_serial = true
+verbose = true
+stages = ["pre-push", "manual"]
+
+[[repos.hooks]]
+id = "just-audit"
+name = "just audit (deny + audit + machete)"
+entry = "just audit"
+language = "system"
+pass_filenames = false
+always_run = true
+require_serial = true
+verbose = true
+stages = ["pre-push", "manual"]
+
+# Meta hooks are supported natively in TOML.
+[[repos]]
+repo = "meta"
+hooks = [{ id = "check-hooks-apply" }, { id = "check-useless-excludes" }]
