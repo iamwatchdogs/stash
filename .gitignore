@@ -34,3 +34,6 @@ rustc-ice-*.txt
 
 # Common agent skills
 .agents/skills
+
+# Macfile
+.DS_Store
