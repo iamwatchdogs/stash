@@ -32,7 +32,7 @@ Scope: MVP requirements for a lightweight, local-first desktop app.
 - Use one SQLite database.
 - Encrypt each secret item payload as an AEAD-encrypted blob (recommended: XChaCha20-Poly1305).
 - Derive master key with Argon2id (benchmarked preset, stored KDF parameters/salt).
-- Encrypt all secret payload fields, including name, username, URL, notes, password, TOTP seed, custom/related secret fields, and tags stored in payload.
+- Encrypt all secret payload fields, including name, notes, expiry, TOTP seed, custom field labels and values, tags, usage count, and frequency score.
 - Keep only minimal plaintext plumbing for secret rows (id, type, timestamps, deleted flag).
 - Decrypt secrets only in memory while vault is unlocked.
 
@@ -44,7 +44,7 @@ Scope: MVP requirements for a lightweight, local-first desktop app.
 - Lock on OS sleep: ON by default.
 - Lock on minimize: OFF by default.
 - Clipboard auto-clear for copied secrets: 30 seconds (clear only if clipboard still matches).
-- Password/TOTP fields are masked by default; reveal on explicit action; per-field copy.
+- Secret values and TOTP fields are masked by default; reveal on explicit action; per-field copy.
 - Re-authentication (master password) required for: change master password, show/regenerate recovery key, and plaintext secret export.
 - Re-authentication is not required for normal copy/view while unlocked.
 - No secret plaintext in logs, crash reports, or default exports.
@@ -55,7 +55,7 @@ Scope: MVP requirements for a lightweight, local-first desktop app.
 
 - Markdown-first notes.
 - Fields: title, Markdown body, tags, pinned/favorite, created/updated timestamps, soft-delete state.
-- Autosave (debounced) with save status.
+- Manual save by default. Optional debounced autosave, enabled in settings, with save status.
 - Basic Markdown preview (toggle/split) in scope for v1.
 - No folders, backlinks, attachments, or WYSIWYG in MVP.
 
@@ -70,7 +70,8 @@ Scope: MVP requirements for a lightweight, local-first desktop app.
 
 ### Secrets vault (MVP)
 
-- Secret item fields: name, username/login, password, URL, notes, tags, favorite, created/updated timestamps, soft-delete state.
+- Shared metadata includes name, tags, favorite, created/updated timestamps, and soft-delete state. Secret values use user-defined label/value rows, with masked, individually copyable single-line or multiline values.
+- Optional secret notes and expiry date/time each have an independent search inclusion setting. Custom labels are searchable while unlocked; custom values are never searched.
 - Password generator included.
 - TOTP included: store seed securely, show current 6-digit code and countdown, allow copy.
 - No attachments, password history, breach checks, browser autofill, or SSH-agent/key-file features in MVP.
@@ -80,9 +81,9 @@ Scope: MVP requirements for a lightweight, local-first desktop app.
 - Tags-only organization across all item types (multiple tags per item).
 - No folders/notebooks in MVP.
 - Views: All, Notes, Snippets, Secrets, Trash.
-- Default sort: updated descending; optional sort by created/title.
+- Home defaults to frequency score, descending. The score uses usage count and the item's last-updated timestamp; see [Design](DESIGN.md#frequency-ranking). The expanded view with an empty query defaults to updated descending. Search defaults to relevance. Other available sorts include updated, created, and title.
 - Item actions: pin/favorite, duplicate, soft-delete to Trash, restore, permanent delete (confirm).
-- Notes/snippets: autosave (debounced).
+- Notes/snippets: manual save by default; optional debounced autosave enabled in settings.
 - Secrets: explicit Save/Cancel on create/edit (no partial autosave).
 - No version history in MVP.
 
@@ -90,11 +91,11 @@ Scope: MVP requirements for a lightweight, local-first desktop app.
 
 - Unified global search bar with keyboard shortcut (`Ctrl/Cmd+K`).
 - As-you-type search (debounced).
-- Scope filters: All / Notes / Snippets / Secrets.
+- Scope filters: All / Notes / Snippets / Secrets; Trash is a separate view. Filters also apply to the home grid.
 - Additional filters: tag and snippet language.
 - Notes search fields: title, body, tags.
 - Snippets search fields: title, code, description, language, tags.
-- Secrets search fields (unlocked only): name, username, URL, tags, notes.
+- Secrets search fields (unlocked only): name, tags, custom field labels, and optional notes and expiry date/time only when individually enabled for search. Custom field values are never searched.
 - Ranking: title/tag matches above body matches; relevance sort when searching, otherwise updated-desc.
 - Implementation direction: SQLite FTS5 for notes/snippets; in-memory filtering over decrypted secrets while unlocked.
 - Deferred until after primary MVP is functional: fuzzy/typo-tolerant search and saved searches.
@@ -103,7 +104,7 @@ Scope: MVP requirements for a lightweight, local-first desktop app.
 
 - General: default startup view, confirm destructive delete, simple close/quit behavior.
 - Appearance: theme (System/Light/Dark), UI scale/font size, code font.
-- Editor: autosave interval, tab size, wrap toggle, Markdown preview default.
+- Editor: autosave toggle (off by default) and interval, tab size, wrap toggle, Markdown preview default.
 - Security/Vault: auto-lock timeout, lock-on-sleep/minimize toggles, clipboard-clear seconds, change master password, recovery-key flow (re-auth required), lock now.
 - Data: show/open data directory, backup now, restore backup, export/import.
 - About: version, data path, license.
