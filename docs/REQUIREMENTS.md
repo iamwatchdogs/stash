@@ -1,124 +1,27 @@
-# Stash — Requirements Baseline (v1)
+# Stash v1 requirements
 
-Status: Accepted baseline (finalized from grill session).
-Scope: MVP requirements for a lightweight, local-first desktop app.
+Stash helps one person capture, find, inspect and copy notes, code snippets and secrets. All core functions work offline on macOS, Windows and Linux. Use native Rust and Slint with one local SQLite database in WAL mode. Keep notes and snippets accessible independently of the vault. Start with the vault locked.
 
-## 1. Product goal
+## Find the applicable contract
 
-- Build a lightweight, low-resource, cross-platform desktop application.
-- The app combines three capabilities in one product: notes, code snippets, and a secure secrets vault.
-- The app must feel modern and intuitive, but UI/UX design details are deferred to a dedicated UI/UX session.
-- The app is single-user, local-first, and offline-only in MVP.
+| When working on | Read |
+| --- | --- |
+| Item fields, validation, drafts, duplication, saving or autosave | [Items and writes](requirements/items.md) |
+| Matching, excerpts, filter combinations, pinning, sort order or usage scores | [Retrieval](requirements/retrieval.md) |
+| Vault setup, encryption, recovery, locking, reveal or clipboard | [Vault](requirements/vault.md) |
+| Deletion, reminders, backups, import, export or shutdown | [Data lifecycle](requirements/lifecycle.md) |
+| Screen states, navigation, controls, visual behavior or user preferences | [Desktop design](DESIGN.md) |
+| Release qualification | [Resource budgets](#resource-budgets) and [acceptance scenarios](#release-acceptance) |
 
-## 2. Platform and stack
+These pages form the approved v1 specification. Requirements define data and behavior. Design defines their presentation, interaction and configurable defaults. Apply the vault rules to every view, including Trash, Help, suggestions and diagnostics.
 
-- Platforms: macOS, Windows, and Linux.
-- Stack (anchored to current repo): Rust + Slint desktop app.
-- Persistence: local SQLite database (WAL mode).
-- No webview/Electron runtime.
-- No cloud account, no sync service, no multi-user/team features in MVP.
+## Scope limits
 
-## 3. Security and vault model
+Use tags for organization and single-item selection for operations. Empty Trash and whole-collection export are explicit collection actions. Exclude folders, notebooks, backlinks, graphs, attachments, version history, rich-text editing and multi-file snippets. Exclude saved searches and typo correction.
 
-- Vault model: separate locked vault inside the app.
-- Notes and snippets are always accessible.
-- Secrets are visible and searchable only while the vault is unlocked.
-- Unlock model: master password plus optional one-time recovery key.
-- Either master password or recovery key can unlock/re-wrap the vault.
-- If both master password and recovery key are lost, secrets are unrecoverable (this must be stated clearly in product behavior).
+Use local credentials. Exclude accounts, synchronization, teams, external services, browser integration, autofill, password history, breach monitoring, biometrics, SSH agents and key-file management. Exclude mobile and web clients, webviews, Electron, AI features, plugins, external font extensions, custom key mappings, tray operation and background services.
 
-### Encryption and storage
-
-- Use one SQLite database.
-- Encrypt each secret item payload as an AEAD-encrypted blob (recommended: XChaCha20-Poly1305).
-- Derive master key with Argon2id (benchmarked preset, stored KDF parameters/salt).
-- Encrypt all secret payload fields, including name, notes, expiry, TOTP seed, custom field labels and values, tags, usage count, and frequency score.
-- Keep only minimal plaintext plumbing for secret rows (id, type, timestamps, deleted flag).
-- Decrypt secrets only in memory while vault is unlocked.
-
-### Vault behaviors
-
-- Auto-lock default: 15 minutes inactivity (options: 5/15/30/never).
-- Manual "Lock now" action.
-- Lock on app quit/restart: always.
-- Lock on OS sleep: ON by default.
-- Lock on minimize: OFF by default.
-- Clipboard auto-clear for copied secrets: 30 seconds (clear only if clipboard still matches).
-- Secret values and TOTP fields are masked by default; reveal on explicit action; per-field copy.
-- Re-authentication (master password) required for: change master password, show/regenerate recovery key, and plaintext secret export.
-- Re-authentication is not required for normal copy/view while unlocked.
-- No secret plaintext in logs, crash reports, or default exports.
-
-## 4. Core features
-
-### Notes (MVP)
-
-- Markdown-first notes.
-- Fields: title, Markdown body, tags, pinned/favorite, created/updated timestamps, soft-delete state.
-- Manual save by default. Optional debounced autosave, enabled in settings, with save status.
-- Basic Markdown preview (toggle/split) in scope for v1.
-- No folders, backlinks, attachments, or WYSIWYG in MVP.
-
-### Code snippets (MVP)
-
-- Single code block per snippet.
-- Fields: title, language, code, description/notes, tags, pinned/favorite, created/updated timestamps, soft-delete state.
-- Syntax highlighting and monospace editor.
-- Actions: copy (primary), duplicate, edit, delete.
-- Manual language selection in MVP.
-- No multi-fragment snippet tabs/files in MVP.
-
-### Secrets vault (MVP)
-
-- Shared metadata includes name, tags, favorite, created/updated timestamps, and soft-delete state. Secret values use user-defined label/value rows, with masked, individually copyable single-line or multiline values.
-- Optional secret notes and expiry date/time each have an independent search inclusion setting. Custom labels are searchable while unlocked; custom values are never searched.
-- Password generator included.
-- TOTP included: store seed securely, show current 6-digit code and countdown, allow copy.
-- No attachments, password history, breach checks, browser autofill, or SSH-agent/key-file features in MVP.
-
-### Organization and lifecycle
-
-- Tags-only organization across all item types (multiple tags per item).
-- No folders/notebooks in MVP.
-- Views: All, Notes, Snippets, Secrets, Trash.
-- Home defaults to frequency score, descending. The score uses usage count and the item's last-updated timestamp; see [Design](DESIGN.md#frequency-ranking). The expanded view with an empty query defaults to updated descending. Search defaults to relevance. Other available sorts include updated, created, and title.
-- Item actions: pin/favorite, duplicate, soft-delete to Trash, restore, permanent delete (confirm).
-- Notes/snippets: manual save by default; optional debounced autosave enabled in settings.
-- Secrets: explicit Save/Cancel on create/edit (no partial autosave).
-- No version history in MVP.
-
-### Search
-
-- Unified global search bar with keyboard shortcut (`Ctrl/Cmd+K`).
-- As-you-type search (debounced).
-- Scope filters: All / Notes / Snippets / Secrets; Trash is a separate view. Filters also apply to the home grid.
-- Additional filters: tag and snippet language.
-- Notes search fields: title, body, tags.
-- Snippets search fields: title, code, description, language, tags.
-- Secrets search fields (unlocked only): name, tags, custom field labels, and optional notes and expiry date/time only when individually enabled for search. Custom field values are never searched.
-- Ranking: title/tag matches above body matches; relevance sort when searching, otherwise updated-desc.
-- Implementation direction: SQLite FTS5 for notes/snippets; in-memory filtering over decrypted secrets while unlocked.
-- Deferred until after primary MVP is functional: fuzzy/typo-tolerant search and saved searches.
-
-### Settings panel
-
-- General: default startup view, confirm destructive delete, simple close/quit behavior.
-- Appearance: theme (System/Light/Dark), UI scale/font size, code font.
-- Editor: autosave toggle (off by default) and interval, tab size, wrap toggle, Markdown preview default.
-- Security/Vault: auto-lock timeout, lock-on-sleep/minimize toggles, clipboard-clear seconds, change master password, recovery-key flow (re-auth required), lock now.
-- Data: show/open data directory, backup now, restore backup, export/import.
-- About: version, data path, license.
-
-### Data portability
-
-- Backup/restore: one-click backup of SQLite DB and restore from backup (app restart as needed).
-- Export notes/snippets: JSON and Markdown (selected/all).
-- Export secrets: encrypted vault export by default (password/key-protected bundle).
-- Plaintext secret export: only with explicit re-auth and warning.
-- Import: app JSON format in MVP.
-- No sync service; user-managed external sync of DB is at user risk and must be documented.
-
-## 5. Lightweight and low-resource requirements (MVP budgets)
+## Resource budgets
 
 These are testable targets on supported OSes (macOS/Windows/Linux), measured on representative datasets (0 / 1k / 10k items).
 
@@ -136,43 +39,15 @@ These are testable targets on supported OSes (macOS/Windows/Linux), measured on 
 | UI response / typing-scroll | < 16 ms typical (no visible jank) | no frame > 100 ms |
 | 30-min soak memory growth | < 10 MB | 25 MB |
 
-### Required implementation constraints
+Use prepared statements, transactions and indexes. Virtualize collections and bound each page with `LIMIT`. Load full bodies on demand. Keep storage, rendering and indexing work off the input path. Minimize dependencies and bundled assets. Measure stripped release builds with thin LTO and select optimization levels by measured size and latency.
 
-- Keep native Rust + Slint stack (no webview/Electron).
-- Use virtualized lists for item views.
-- Lazy-load note/snippet bodies (load detail on selection).
-- Debounce search input (100-200 ms).
-- Use SQLite WAL, prepared statements/transactions, indexes, and FTS5 for notes/snippets.
-- Use bounded queries (`LIMIT`) for list/search results; do not load full bodies for list views.
-- Minimize dependencies and bundled assets.
-- Ship release builds with size/performance-oriented settings (`strip`, thin LTO, small/perf-tuned opt level as measured).
+## Release acceptance
 
-## 6. Modern GUI (deferred details, baseline only)
+Run each scenario on all three platforms. Record the build, hardware, dataset, renderer and observed result. Report target misses separately. A result beyond a maximum fails the budget.
 
-- UI/UX design and visual direction are deferred to a dedicated UI/UX session.
-- Baseline requirement remains: modern, intuitive, lightweight desktop GUI.
-
-## 7. Explicit non-goals (MVP)
-
-- Cloud sync/accounts.
-- Multi-user or team features.
-- Browser extension/autofill.
-- Mobile or web app.
-- Attachments.
-- Version history.
-- Multi-fragment snippets.
-- Folders/backlinks/graph.
-- Plugins.
-- AI features.
-- Breach monitoring.
-
-## 8. MVP acceptance criteria
-
-- App runs natively on macOS, Windows, and Linux.
-- User can create, edit, delete, restore, search, and copy notes and snippets.
-- User can lock/unlock vault, create/edit secrets, generate passwords, use TOTP, copy/reveal masked fields, and rely on auto-lock/clipboard clear.
-- Data persists in SQLite across restarts.
-- Backup/restore and export/import flows work as specified.
-- Locked vault reveals no secret content or metadata.
-- No secret plaintext is written to logs or default exports.
-- Resource/performance measurements meet the budgets in Section 5 on representative datasets.
+1. Launch offline with empty and populated databases. Create each type, restart and verify saved contents. Confirm that locked secrets are absent. Exercise [navigation](design/workspace.md) by keyboard and pointer.
+2. Verify manual save, both save shortcuts, first save with autosave enabled, an interrupted write and a retry. Check that an unsaved edit never replaces the saved card.
+3. Run the [retrieval examples](requirements/retrieval.md#verification) with mixed item types. Repeat in Trash. Lock during an outstanding search and verify that late results cannot restore hidden data.
+4. Exercise recovery, lock triggers, automatic masking and clipboard replacement. Inspect the database, search index, diagnostics and ordinary exports for test secret plaintext.
+5. Delete, undo, restore, expire and empty Trash. Test a deadline during shutdown. Restore a snapshot, import app JSON and check all export formats.
+6. Verify every [visual acceptance condition](design/material.md#visual-acceptance), including scaling, reduced motion and idle rendering. Exercise [settings and failure recovery](design/preferences.md) with the keyboard and a screen reader.
