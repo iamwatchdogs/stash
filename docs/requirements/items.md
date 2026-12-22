@@ -10,23 +10,42 @@ Each item has a stable ID, type, title, optional description, tags, pin state, c
 - A snippet contains one code block and a manually selected language. Preserve whitespace and indentation. The shared description holds the snippet description.
 - A secret requires an explicit name and at least one complete user-defined label/value row. Preserve row order and the full value, including whitespace and line breaks. Support single-line and multiline presentation. Store optional private notes and expiry date/time separately from the description. Each optional field has its own search flag, off by default.
 
+For secrets, reject a blank or whitespace-only name. Trim labels and allow repeated labels. Address rows by position or stable row ID. Ignore a row only if both inputs are empty. Require a nonblank label and a nonempty value on every other row. Whitespace in a value is literal. Block saving on any incomplete row or invalid expiry. Preserve all rows for correction.
+
 Expiry is informational. Mark an expired secret on its unlocked card and detail view. Show the exact local date and time in detail. Keep reveal, copy and edit available. Expiry never deletes a secret or sends a system reminder.
 
 ## Titles and tags
 
-Keep a user-entered title. On first save of an unnamed note, use the first nonempty line without leading Markdown heading markers. For a snippet, use the selected language followed by “snippet”. Limit suggestions to 60 characters. Store the resulting title and leave it stable through edits. Allow manual renaming. Show missing required input beside its field. Never open a metadata review during save.
+Keep a nonblank user title. Treat a whitespace-only title as absent. Require a title or non-whitespace source for notes and snippets. A titled item can have an empty body. On first save of an unnamed note, use the first line with visible text after stripping Markdown formatting and heading markers. Skip empty headings. If only formatting remains, use “Untitled note”. For a snippet, use the selected language followed by “snippet”. Limit suggestions to 60 characters. Store the resulting title and leave it stable through edits. Allow manual renaming. Show missing required input beside its field. Never open a metadata review during save.
 
-Match tags case-insensitively. Reuse existing capitalization and reject duplicates within an item. Provide suggestions from accessible items only. Never persist a tag index derived from encrypted fields outside the vault.
+Trim surrounding whitespace. Preserve spaces within tags. Accept 1–64 Unicode code points after trimming. Reject empty or longer input without truncation. Match tags case-insensitively. Reuse existing capitalization and reject duplicates within an item. Use only accessible, saved tags in the current collection. Exclude Trash-only tags from editors. Omit assigned tags. Rank prefixes before other substring matches. Within each group sort alphabetically ignoring case, then by stored spelling. On lock, immediately remove secret-only suggestions and reset the highlight. Reject stale selections and pending responses. Never persist a tag index derived from encrypted fields outside the vault.
 
 ## Drafts and commits
 
-Create a separate in-memory draft for each type in a creation session. Switching types preserves each draft without converting content. Commit only the active draft. After creation, fix the saved item's type. Keep any other unsaved drafts available until resolved. Duplicate starts an independent copy with a new identity on save. Start its usage count at zero. Require unlock for a secret copy.
+Create a separate in-memory draft for each type in a creation session. Switching types preserves each draft without converting content. Commit only the active draft. A draft becomes dirty when it differs from its initial or last committed state. A duplicate starts dirty. After creation, fix the saved item's type. Keep any other unsaved drafts available until resolved. Creation and modification times are system-managed and read-only.
+
+### Duplicate an item
+
+**Duplicate** opens an independent, unsaved editor of the source type. Require an unlocked vault before copying a secret. Suggest “Copy of {title}”. Copy source content, language, description, tags, ordered fields, private notes and expiry where applicable. Start unpinned with both private search flags off. Use normal masking. Cancellation leaves the source unchanged. Lock discards a secret copy. On first save assign a new ID, fresh timestamps, zero uses and a newly computed score.
+
+### Commit a revision
 
 1. Validate the active draft. Preserve all input if validation fails.
-2. Commit content, metadata, timestamps and applicable search updates consistently. Create the first record only on explicit save. Update the modification timestamp for actual item edits.
-3. After success, refresh the saved excerpt and searchable fields. Apply the [requested save destination](../design/editor.md#saving). Discard stale results from older revisions.
+2. Commit content, metadata, timestamps and applicable search updates consistently. Create the first record only on explicit save. Advance `updated_at` on committed changes to content or metadata, including tags, description and pin changes from any view. Leave it unchanged for no-op saves.
+3. After success, refresh the saved excerpt and searchable fields. Invalidate older results. Reapply the originating query, filters and sort to the committed revision. Preserve the scroll anchor and selection by ID. Update open detail if it still qualifies. Otherwise close stale detail and focus the nearest remaining card or search field on return. Never clear filters to reveal the saved item.
 4. On failure, keep the previous saved version visible outside the editor. Retain the draft and offer Retry. Keep a later edit dirty if an earlier save completes.
 
 Manual save is the default. Optional debounced autosave applies to previously saved notes and snippets only. Restart the delay on change. An autosave leaves the editor open. A secret always requires explicit Save or Cancel. Never persist a partial secret draft.
 
-Before navigation, cancellation or normal shutdown that would lose changes, offer Save, Discard or Stay. Account for each unsaved draft. Keep invalid drafts open for correction. Successfully committed changes need no warning. A vault lock overrides draft retention immediately.
+## Leaving or continuing a session
+
+Use the [save destinations](../design/editor.md#saving) only after the active revision commits. Wait for pending writes before deciding which changes remain. Never treat a newer revision as saved. If the active draft changes during a write, suspend the requested destination and keep the newer revision open.
+
+- **Save and return** saves the active draft first. Resolve all remaining dirty drafts before returning. For example, saving a Snippet after writing a Note leaves the Note awaiting a decision.
+- **Back, Cancel, navigation away and normal quit** start resolution with the active draft. Skip clean drafts. Visit other dirty drafts in type selector order. Identify each by type and activate it before a decision. Never batch-save or silently discard.
+- **Save** appears in the exit prompt only for a valid draft. Otherwise explain the first error and offer only **Discard** and **Stay**. Disable invalid editor save actions with the same explanation. A shortcut on invalid input shows the error without writing. Focus the first invalid field, expanding its property if needed.
+- **Stay** stops navigation. Preserve unresolved input and return focus to the error or prior edit position. **Discard** drops only that draft. **Save** commits only that draft and continues the pending exit. A failed write stops exit. Earlier successful saves remain committed. Resume the original destination only after resolution finishes.
+- **Keep editing** retains the saved item and other drafts. Keep the saved type fixed. Allow return to outstanding drafts through the session selector.
+- **Save and start a new entry** stays in the session. Preserve other types' drafts. Replace only the saved draft with a blank one of its type. Reset title, body, description, tags, pin, private notes, expiry, both search flags, selection, scroll and undo history. Reset language to Markdown or Plain text as applicable. Start a secret with one blank masked row. Retain no previous field data or reveals. Restore initial input focus.
+
+[Vault lock](vault.md#lock-transitions) always overrides draft retention and cancels any pending secret decision.

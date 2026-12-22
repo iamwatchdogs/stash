@@ -29,3 +29,11 @@ Use one window. Default to 1200 Ã— 760 logical pixels. Target a minimum of 800 Ã
 Use icons with accessible names and tooltips for familiar actions, including Back, Close, Copy, Edit, Duplicate, Pin, Delete, Reveal, Trash, Vault and Options. Show the tooltip on hover and keyboard focus. Include the shortcut when available. Keep text for Save, Cancel, Restore, Delete permanently, Empty Trash, Add field, Unlock vault, type choices, Filter, Sort and confirmation actions.
 
 Use Ctrl on Windows and Linux and Cmd on macOS. Keep shortcuts fixed. Support complete keyboard navigation, visible focus and logical tab order. Expose roles, names, states and status changes through native accessibility interfaces. Announce results, failures, save state and vault locks without reading secret values. Support text scaling, high contrast and reduced motion. Pair colors with icons, labels or selection outlines.
+
+| Control state | Required feedback |
+| --- | --- |
+| Hover | Tint the hit area without shifting layout. |
+| Keyboard focus | Draw a distinct outline that remains visible on selected controls. Scroll the target into view. |
+| Selected or pressed | Persist a checkmark, changed icon or outline after hover ends. Expose the state programmatically. |
+| Disabled | Mute the control. Block activation by pointer and shortcut. Make the reason available to keyboard and screen reader users. |
+| Destructive | Use an explicit accessible action name and warning treatment. Name the consequence in confirmations. Give initial focus to the safe choice. |
