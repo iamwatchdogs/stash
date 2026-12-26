@@ -37,7 +37,7 @@ Keep system notifications generic. For example, “Items in Trash will be perman
 - The restore confirmation must say “This backup replaces current data. Previously deleted items can return. Items already past their Trash deadline will be removed immediately.” Resolve unsaved work, validate the snapshot and confirm replacement. Preserve the current database if replacement fails. After replacement invalidate pending requests, Undo actions, cached views and Back history from the previous database. Clear owned sensitive clipboard data. Restart if needed. Start locked and apply overdue Trash cleanup before showing restored results.
 - Permanent deletion affects the active database. Older independent backups retain their contents. Explain the risks of user-managed synchronization of the live database in Help.
 - Export one selected note or snippet, or all eligible notes and snippets, as JSON or Markdown. Import Stash JSON. Validate input before writing and report invalid data without exposing content.
-- Export secrets as a password- or key-protected encrypted bundle by default. Plaintext export requires explicit selection, a warning and fresh master-password authentication. Keep it separate from ordinary export.
+- Secret export (encrypted bundles and plaintext) is [deferred post-v1](../FUTURES.md). Ordinary export and import cover notes and snippets only.
 
 ## Startup and shutdown
 

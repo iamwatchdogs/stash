@@ -8,7 +8,8 @@ Stash helps one person capture, find, inspect and copy notes, code snippets and 
 | --- | --- |
 | Item fields, validation, drafts, duplication, saving or autosave | [Items and writes](requirements/items.md) |
 | Matching, excerpts, filter combinations, pinning, sort order or usage scores | [Retrieval](requirements/retrieval.md) |
-| Vault setup, encryption, recovery, locking, reveal or clipboard | [Vault](requirements/vault.md) |
+| Vault setup, PIN, encryption, locking, reveal or clipboard | [Vault](requirements/vault.md) |
+| Deferred post-v1 features | [Deferred features](FUTURES.md) |
 | Deletion, reminders, backups, import, export or shutdown | [Data lifecycle](requirements/lifecycle.md) |
 | Screen states, navigation, controls, visual behavior or user preferences | [Desktop design](DESIGN.md) |
 | Release qualification | [Resource budgets](#resource-budgets) and [acceptance scenarios](#release-acceptance) |
@@ -19,7 +20,7 @@ These pages define the v1 implementation baseline. See [implementation choices](
 
 Use tags for organization and single-item selection for operations. Empty Trash and whole-collection export are explicit collection actions. Exclude folders, notebooks, backlinks, graphs, attachments, version history, rich-text editing and multi-file snippets. Exclude custom date ranges, advanced query builders, saved filter presets, saved searches, fuzzy search and typo correction.
 
-Use local credentials. Exclude accounts, synchronization, teams, external services, browser integration, autofill, password history, breach monitoring, biometrics, SSH agents and key-file management. Exclude mobile and web clients, webviews, Electron, AI features, plugins, external font extensions, custom key mappings, tray operation and background services.
+Use local credentials (a 4-digit PIN in v1; master password and recovery key are [deferred](FUTURES.md)). Exclude accounts, synchronization, teams, external services, browser integration, autofill, password history, breach monitoring, biometrics, SSH agents and key-file management. Exclude mobile and web clients, webviews, Electron, AI features, plugins, external font extensions, custom key mappings, tray operation and background services.
 
 ## Resource budgets
 
@@ -51,6 +52,6 @@ Use disposable local databases and synthetic credentials. Run the following suit
 | --- | --- |
 | [Workspace](requirements/acceptance/workspace.md) | Home, Search, ordinary retrieval, cards, Preview and navigation |
 | [Editing](requirements/acceptance/editing.md) | Validation, independent drafts, metadata, rendering and write failures |
-| [Security](requirements/acceptance/security.md) | Secret fields, recovery, clipboard ownership, lock boundaries and storage |
+| [Security](requirements/acceptance/security.md) | Secret fields, PIN setup/change, clipboard ownership, lock boundaries and storage |
 | [Lifecycle](requirements/acceptance/lifecycle.md) | Trash retrieval, retention, Undo, reminders, data transfer and exit |
 | [Presentation](requirements/acceptance/visual.md) | Settings, Help, accessibility, feedback, motion, fallback rendering and resource budgets |

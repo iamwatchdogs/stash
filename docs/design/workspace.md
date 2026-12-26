@@ -6,7 +6,7 @@
 
 Keep Trash at the far left and Vault and Options at the far right on Home, Search, Preview and Trash. Use rounded-square utility buttons. Reserve branding for expanded Home. Center **Stash** in medium or semibold type above the smaller muted tagline **Notes, snippets, and secrets.** Leave generous space around the centered search field. Give it a leading search icon, a clear action, an accessible name and a trailing Ctrl/Cmd+K hint when space permits.
 
-Whenever unfiltered Home has no accessible items, including first launch, last deletion and locked-only collections, show the creation card and “Your stash is empty. Create a note, snippet, or secret to get started.” Skip onboarding. Use [on-demand vault setup](../requirements/vault.md#setup-and-recovery).
+Whenever unfiltered Home has no accessible items, including first launch, last deletion and locked-only collections, show the creation card and “Your stash is empty. Create a note, snippet, or secret to get started.” Skip onboarding. Use [on-demand vault setup](../requirements/vault.md#setup-and-unlock).
 
 | Event | Result |
 | --- | --- |

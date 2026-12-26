@@ -6,7 +6,7 @@
 
 Anchor a compact dropdown to Options. Put **Theme** and three equal icon controls on the first row. Use a monitor for System, moon for Matte Black and sun for Satin White. Give each a tooltip, accessible name and selected state. Apply changes immediately and synchronize Appearance. Split the second row equally between Help and Settings. Close on toggle, Escape, outside click or navigation.
 
-Open Settings as a full page. Put only Back at the far left of its top toolbar. Use a narrow category column and a larger pane with one category at a time. Group related properties. Show current values and concise descriptions. Persist ordinary changes immediately. After success retain the effective value and briefly show an inline Saved status. Avoid a toast per toggle. On failure show the effective value and a retry path. Confirm **Reset to defaults** per category. Reset preferences only. Keep credential changes, recovery and data operations explicit.
+Open Settings as a full page. Put only Back at the far left of its top toolbar. Use a narrow category column and a larger pane with one category at a time. Group related properties. Show current values and concise descriptions. Persist ordinary changes immediately. After success retain the effective value and briefly show an inline Saved status. Avoid a toast per toggle. On failure show the effective value and a retry path. Confirm **Reset to defaults** per category. Reset preferences only. Keep credential changes and data operations explicit.
 
 The local rules below govern Settings. The [T3 Code navigation example](https://github.com/pingdotgg/t3code/blob/main/apps/web/src/components/settings/SettingsSidebarNav.tsx) is illustrative only. Ctrl/Cmd+F focuses and selects the search field above categories. Replace category navigation with live results while input is nonempty. Match category names, titles, descriptions, headings and keywords across fields. Rank strongest matches first. Include the parent category and hide unavailable controls. Highlight the active result. Up and Down wrap through results and keep the active row visible. Enter or click opens the category, scrolls to the control and briefly highlights it. Show a clear no-match state. Escape clears search and restores navigation. At narrow widths let search expand over the page.
 
@@ -42,7 +42,7 @@ Expose each preference below. Apply changes without overwriting unsaved drafts.
 - Lock on sleep defaults to on. Lock on minimize defaults to off. Quit and restart always lock.
 - Clipboard clearing defaults to 30 seconds. Offer 15, 30, 60 and 120 seconds.
 - Mask opened secret values by default. Allow changing this preference and the temporary reveal duration (10, 15 or 30 seconds, default 15). Keep [forced hiding and clipboard protections](../requirements/vault.md#reveal-and-copy) active.
-- Provide Lock now, Change master password, Show recovery key and Regenerate recovery key. Use the [authentication requirements](../requirements/vault.md#setup-and-recovery).
+- Provide Lock now and Change PIN. Use the [authentication requirements](../requirements/vault.md#setup-and-unlock). Master password, recovery key and vault reset are [deferred post-v1](../FUTURES.md).
 
 ## Notifications
 
@@ -60,7 +60,7 @@ Show application version, data path, license and third-party notices. Keep techn
 
 Present static offline articles like modern developer documentation. Use a hierarchical category and article sidebar, a readable content column, clear article, section and subsection headings, collapsible sections and contextual links. Support tables, code blocks, keyboard references and compressed illustrations. Use native text and the shared type scale. Index article headings and text locally. Load article bodies and images on demand. Keep search available while reading. Display ranked article and section links without losing the reading position. Highlight matching terms in results and the destination passage. Clear search to remove highlights. Opening a result expands its section. Save article, query and scroll position on navigation. Back retraces Help history, then restores the prior workspace. Show alt text for missing illustrations. If an article is missing, keep navigation available with an inline explanation and Back.
 
-Cover getting started, shortcuts, search and filters, sorting and pinning, notes and snippets, vault setup and recovery, Trash deadlines, backup and restore, external synchronization risks and common questions. Show the platform's modifier names. Include the shortcuts defined in [Workspace](workspace.md), [Editor](editor.md), [Vault](../requirements/vault.md) and Settings.
+Cover getting started, shortcuts, search and filters, sorting and pinning, notes and snippets, vault setup and PIN, Trash deadlines, backup and restore, external synchronization risks and common questions. Show the platform's modifier names. Include the shortcuts defined in [Workspace](workspace.md), [Editor](editor.md), [Vault](../requirements/vault.md) and Settings.
 
 ## Feedback
 

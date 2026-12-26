@@ -2,22 +2,21 @@
 
 [Requirements](../REQUIREMENTS.md) · [Security preferences](../design/preferences.md#security) · [Timer geometry](../design/material.md#vault-perimeter)
 
-## Setup and recovery
+## Setup and unlock
 
-The vault protects secrets separately from notes and snippets. Defer setup until the user invokes Vault, selects Secret for creation or filtering, or accesses an unconfigured vault setting. Use a focused two-step dialog.
+The vault protects secrets separately from notes and snippets. Defer setup until the user invokes Vault, selects Secret for creation or filtering, or accesses an unconfigured vault setting. Use a focused single-step dialog.
 
-1. Ask for a master password and confirmation. Provide reveal controls and strength feedback. State that loss of both the password and recovery key makes the secrets unrecoverable.
-2. Generate and display a one-time recovery key. Provide Copy and Save to file. Require acknowledgment of safe storage before completing setup. Open the vault and resume the initiating action.
+Ask for a 4-digit numeric PIN and confirmation (digits only, preserving leading zeros). Provide Reveal toggles. State that recovery is [deferred in v1](FUTURES.md) and forgetting the PIN makes secrets unrecoverable. Commit the vault and its credentials atomically. Cancellation, interrupted setup or failed commit leaves no configured vault. Clear temporary data. Restore the initiating safe view. On success open the vault and resume the initiating action.
 
-Keep setup provisional through acknowledgment. Commit the vault and its credentials together. Cancellation, interrupted setup or failed commit leaves no configured vault or usable provisional key. Clear temporary data and owned clipboard copies. Explain that any file the user saved before cancellation is invalid. Restore the initiating safe view.
+Show a compact centered unlock dialog over the current workspace. Include a lock icon, **Unlock vault**, a focused masked 4-digit PIN field, Reveal, Unlock and Cancel. Enter submits. Escape cancels. Apply a lightweight in-app cooldown after repeated failed attempts while keeping the dialog usable. Cancellation restores the preceding safe state and non-secret drafts. Success resumes the initiating action.
 
-Show a compact centered unlock dialog over the current workspace. Include a lock icon, **Unlock vault**, a focused masked password field, Reveal, Unlock, Use recovery key and Cancel. Enter submits. Escape cancels. Failure keeps the dialog usable. Cancellation restores the preceding safe state and non-secret drafts. Success resumes the initiating action.
-
-Recovery permits a new master password and rewrapping of the vault key without losing items. Require the current master password again for ordinary password changes, viewing or regenerating the recovery key, and plaintext secret export. For recovery, verify the current key and confirm the new password. For both recovery and regeneration, generate and display a replacement key using step 2. Require storage acknowledgment again. Atomically install the new credentials and invalidate the old recovery key in the active vault. A successful recovery consumes the key exactly once. Cancellation or failure preserves the prior credentials and invalidates the proposed key. Clear provisional copies as in setup. Previously created snapshots retain their own credentials. Normal viewing and copying while unlocked need no further prompt.
+**Change PIN** requires the current 4-digit PIN before setting and confirming a new PIN. Rewrap the vault key without losing items. Atomically install the new credential; cancellation or failure preserves the prior PIN. Previously created snapshots retain their own credentials. Normal viewing and copying while unlocked need no further prompt. Master password, recovery key and in-app destructive vault reset are [deferred post-v1](FUTURES.md).
 
 ## Storage boundary
 
-Use Argon2id with benchmarked parameters for password-based key derivation. Store the salt and KDF parameters. Support separate password and recovery access to the vault key. Encrypt each secret payload with authenticated encryption. Prefer XChaCha20-Poly1305.
+Use Argon2id (tuned for v1 latency and memory budgets) with a stored salt and KDF parameters to derive a key-encryption key from the 4-digit PIN, wrapping a random vault key (DEK). Encrypt each secret payload with authenticated encryption. Prefer XChaCha20-Poly1305. Keep the credential layer isolated so a future [master password and recovery key](FUTURES.md) can replace the PIN without redesigning secret storage.
+
+Because a 4-digit PIN has only 10,000 combinations, v1 encryption provides casual/local privacy (keeping secrets out of plaintext SQLite, WAL, logs and crash reports) rather than strong offline brute-force resistance against a copy of the database or backup. Pair it with in-app failed-attempt cooldown.
 
 Limit plaintext secret row data to ID, type, lifecycle timestamps and deletion state. Encrypt the name, description, tags, pin, custom labels and values, private notes, expiry, search preferences, usage count and score. Expiry belongs inside the payload. Deletion time must support retention cleanup while locked.
 
@@ -57,4 +56,4 @@ Mask values on cards permanently. Mask inputs and opened fields by default. A us
 
 Never automatically announce a value.
 
-Copy the complete value even when masked. Protect recovery-key copies exactly like secret values. Clear on timeout, lock or shutdown, whichever occurs first. Apply the timeout during setup even before the vault exists. Clear only if the clipboard still contains the Stash copy. Track clipboard ownership and copy generation. A later copy supersedes the previous timer, even if the text is identical. Never overwrite unrelated clipboard content.
+Copy the complete value even when masked. Clear on timeout, lock or shutdown, whichever occurs first. Clear only if the clipboard still contains the Stash copy. Track clipboard ownership and copy generation. A later copy supersedes the previous timer, even if the text is identical. Never overwrite unrelated clipboard content.
