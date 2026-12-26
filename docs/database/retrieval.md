@@ -15,7 +15,7 @@ Apply [category intersections](../requirements/retrieval.md#stackable-filters) b
 
 ## Search
 
-**Evidence status.** The [`stash-sqlite-lab`](evidence.md) (`cc50470`) measured FTS5 (`terms`) on 10,000 synthetic ordinary items with pretokenized ASCII indexing: common search `3.62–12.64 ms` p95, short prefix `5.82–37.26 ms` p95 (and `109.95 ms` on `macos-intel-default` at 50k). Production `item_fts`, relational tag flattening, Unicode parity, Trash body search and unlocked secret merging are **proposed contracts** extending the lab design.
+**Evidence status.** The [lab](evidence.md#baseline-and-limits) measured ordinary FTS5 search in a mixed 10,000-row collection with one encrypted record in ten. At 50k the Intel Mac's 109.95 ms p95 was for the common query. Validate production `item_fts`, relational tag flattening, Unicode parity, Trash body search and unlocked secret merging separately.
 
 ### Pipeline
 
