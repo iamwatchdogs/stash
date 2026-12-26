@@ -17,14 +17,25 @@ stateDiagram-v2
     state "Dirty (keep newer changes)" as DirtyNewer
     state "Committed clean" as Committed
 
-    NewClean --> Dirty
-    Dirty --> Validating
-    Validating --> Invalid: invalid
-    Validating --> Saving
-    Saving --> SaveFailed: failure
-    Saving --> DirtyNewer: newer edit arrived
-    Saving --> Committed
+    NewClean --> Dirty: edit
+    Dirty --> Validating: save / autosave
+    Dirty --> NewClean: revert to baseline (non-Duplicate)
+    Validating --> Invalid: validation error
+    Validating --> Saving: valid
+    Invalid --> Dirty: edit field
+    Saving --> SaveFailed: write / conflict / lock error
+    Saving --> DirtyNewer: newer edit during save
+    Saving --> Committed: commit ok & draft_gen matches
+    SaveFailed --> Saving: retry save
+    SaveFailed --> Dirty: edit field
+    DirtyNewer --> Validating: save / autosave (updated rev baseline)
+    Committed --> Dirty: edit
 ```
+
+**Exit / cancel recovery from error states:**
+- From `Invalid`: block navigation/quit until the user fixes the field errors or explicitly chooses **Discard**; never save invalid data.
+- From `SaveFailed`: keep the draft open and dirty, expose **Retry** and **Discard**, and block navigation/quit unless the user explicitly discards.
+- From `DirtyNewer`: suspend any pending navigation/tab switch initiated by the earlier save until the newer `draft_generation` is either saved (matching baseline `rev`) or explicitly discarded.
 
 Retain in memory for the active draft:
 

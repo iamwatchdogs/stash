@@ -2,7 +2,7 @@
 
 [Database](../DATABASE.md) · [Product scope](../REQUIREMENTS.md#scope-limits)
 
-Use a single local database, a blocking SQLite worker and a separate vault authorization boundary. Spend complexity on preventing stale writes, unwanted disclosure and unrecoverable replacement. The [baseline](evidence.md) already had substantial headroom for the measured 10k queries. Its timestamp page says little about Home Frequency, and a fast lookup cannot compensate for delivering a private result after lock.
+Use a single local database, a blocking SQLite worker, and a separate vault authorization boundary. Prioritizing stale-write prevention, lock revocation, and recoverable replacement prevents data loss and post-lock disclosure. See [evidence](evidence.md) for measured 10k baseline headroom and limits.
 
 ## Ownership and data flow
 

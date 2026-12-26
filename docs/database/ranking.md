@@ -31,21 +31,7 @@ Implications:
 
 Maintain two separate in-memory vectors so locking wipes secret metadata immediately without scanning ordinary entries:
 
-```mermaid
-flowchart TD
-    plain_meta["PlainMetadata (loaded once at startup from idx_items_rank_meta)<br/>id (i64)<br/>kind (Note | Snippet)<br/>pinned (bool)<br/>usage_count (i64)<br/>updated_at (i64 UTC ms)"]
-    secret_meta["Secret metadata (unlocked only; wiped on lock)"]
-    rust_scoring["Rust scoring"]
-    cached_order["cached_order (Vec&lt;ItemId&gt;)"]
-    visible_page["Visible page batch query"]
-
-    plain_meta -->|"ordinary metadata"| rust_scoring
-    secret_meta -->|"unlocked only"| rust_scoring
-    rust_scoring --> cached_order
-    cached_order --> visible_page
-```
-
-- **`plain_meta`:** loaded once at startup from the partial covering index `idx_items_rank_meta ON items(deleted_at, kind, pinned, usage_count, updated_at, id) WHERE deleted_at IS NULL AND kind != 'secret'` ([Frequency ranking](../requirements/retrieval.md#frequency-ranking)). Keep the query predicate identical to the index predicate. Update in memory after committed ordinary writes, usage increments, Trash, restore, purge and import.
+- **`plain_meta`:** loaded once at startup from the partial covering index `idx_items_rank_meta ON items(deleted_at, kind, pinned, usage_count, updated_at, id) WHERE deleted_at IS NULL AND kind != 'secret'` ([Frequency ranking](../requirements/retrieval.md#frequency-ranking)). Keep `AND kind != 'secret'` in the load query verbatim or SQLite skips `idx_items_rank_meta`. Update in memory after committed ordinary writes, usage increments, Trash, restore, purge and import.
 - **`secret_meta`:** populated only on vault unlock from decrypted payloads (`id`, `pinned`, `usage_count`, `updated_at`). Never write to ordinary SQLite tables, temp tables, indexes or logs. Zeroize/clear immediately on lock along with `cached_order`.
 
 ## Full Home ranking lifecycle

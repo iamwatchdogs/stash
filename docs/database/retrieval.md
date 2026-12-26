@@ -15,29 +15,6 @@ Apply [category intersections](../requirements/retrieval.md#stackable-filters) b
 
 ## Search
 
-### Pipeline
-
-```mermaid
-flowchart TD
-    user_query["User query"]
-    debounce["Debounce (100–200 ms) + assign request generation"]
-    tokenizer["Shared Rust tokenizer"]
-    ordinary_fts["Ordinary FTS5 search (item_fts JOIN items)"]
-    secret_search["Unlocked secret memory search (eligible fields only)"]
-    merge_rank["Merge and rank (shared comparator)"]
-    apply_sort["Apply stable ordering / explicit sort"]
-    retrieve_cards["Retrieve visible cards + excerpts from original source"]
-
-    user_query --> debounce
-    debounce --> tokenizer
-    tokenizer --> ordinary_fts
-    tokenizer -->|"unlocked only"| secret_search
-    ordinary_fts --> merge_rank
-    secret_search --> merge_rank
-    merge_rank --> apply_sort
-    apply_sort --> retrieve_cards
-```
-
 ### FTS5 mapping, Trash and repair
 
 1. **Columns and identity.** `item_fts(rowid, heading, detail)` is a derived FTS5 virtual table with `tokenize = 'ascii'` and `rowid = items.id`. Build `heading` from `title` and ordinary `tags.display_name` (joined through `item_tags`), and `detail` from `description`, `body` and snippet `language`. Keep one row per ordinary item **including Trash** so Trash searches deleted bodies while ordinary retrieval filters `items.deleted_at IS NULL`.
@@ -51,7 +28,7 @@ Do **not** enable FTS5 `prefix='2 3 4'` in v1; extra prefix tables inflate DB si
 
 ### Shared Rust tokenizer
 
-Apply [matching rules](../requirements/retrieval.md#search-scope-and-matching) using one Rust function `tokenize(input) -> Vec<String>` for `item_fts` indexing, query parsing and unlocked secret matching.
+Apply [matching rules](../requirements/retrieval.md#search-scope-and-matching) using one Rust function `tokenize(input) -> Vec<String>` — including the exact acronym/mixed-case rule below — identically for ordinary `item_fts` indexing, query parsing, and unlocked in-memory secret matching.
 
 **Exact algorithm (run in order):**
 
