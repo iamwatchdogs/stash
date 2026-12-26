@@ -6,27 +6,37 @@
 
 Use a dedicated blocking Rust worker owning a bundled `rusqlite` connection. Accept typed commands through a bounded queue. Bind values and allowlist sort expressions. Reuse a bounded set of prepared statements. Close cursors before waiting for application input. Keep file I/O, indexing and credential derivation off the input thread.
 
-Serialize mutations. Reserve capacity for explicit writes, report backpressure and coalesce obsolete reads. Schedule maintenance in bounded steps. A snapshot may use its own short-lived connection. Add read workers only after measuring completed work and queue stalls on each supported OS.
-
-Stamp commands with a database generation, advanced before replacement. Reject old commands before execution and old results before publication. Separately track the view request generation for reads, draft generation for edits and vault session for sensitive work. Lock revokes access immediately outside the queue.
+Apply the [queue and generation contract](concurrency.md) at admission, execution and delivery. The process lock protects drafts, scheduled work, backup rotation and database replacement across instances. SQLite's file locks alone only coordinate database access. Never infer ownership from the existence of a lock file after a crash.
 
 ## Open and migrate
 
 1. Resolve the local app directory. Acquire an exclusive OS-backed instance lock on a stable path outside the replaceable database. A second process must leave the collection untouched. Resolve interrupted replacement before deciding that the database is absent.
 2. Create only on confirmed first use. For existing files check SQLite `application_id` and `user_version` before writes or journal changes. Reserve a fixed Stash ID in the first migration. Reject foreign files, unknown versions and downgrades without modifying the file.
-3. Enable foreign keys on every connection. Use WAL with `synchronous=FULL`, `secure_delete=ON`, disabled extension loading and `trusted_schema=OFF`. Verify effective settings and bundled FTS5 support. Start with mmap off, default page/cache sizes and automatic checkpoints. Use a bounded busy wait, initially one second. Avoid checkpointing each save.
+3. Apply the [connection policy](#connection-policy) outside the migration transaction. Verify effective values and bundled FTS5 support on every supported build.
 4. For an upgrade, preserve a verified snapshot first. Apply ordered migrations transactionally, rebuild affected derived data, validate constraints and advance the version in the same commit. Roll back on failure. Keep the prior collection recoverable. Initialize identity and version atomically on first creation.
 5. Start locked. Apply overdue retention before exposing results, load preferences and ordinary ranking metadata, then fetch the first page. Defer reminders and scheduled backups until usable. On resume check elapsed lock deadlines and retention before publishing any prior result.
 
+Keep secret decryption, full-body loading, rendering, routine index rebuilds, full integrity scans and compaction off the normal startup path. Measure the time to the first usable page separately from deferred work.
+
+## Connection policy
+
+| Setting | Starting value | Operational reason |
+| --- | --- | --- |
+| `journal_mode` | WAL | Establish on the writable database and verify when opening other handles. Readers can coexist with a writer. |
+| `synchronous` | FULL on writers | Preserve commit durability. NORMAL can lose recent commits on power loss. |
+| `foreign_keys` | ON per connection | Enforce association integrity even during import and maintenance. |
+| `secure_delete` | ON | Reduce ordinary remnants. Verify FTS behavior independently of this setting. |
+| `mmap_size` | 0 | Contain the resident footprint observed in the mapped trial. |
+| `page_size`, `cache_size` | SQLite defaults | Record actual values, often 4096-byte pages. Avoid rewriting existing files for speculative tuning. |
+| `wal_autocheckpoint` | SQLite default | Track WAL growth and checkpoint progress outside the write hot path. |
+| `busy_timeout` | Initially 1000 ms | Bound foreground contention. Include retries in the command deadline. |
+| `trusted_schema`, loadable extensions | OFF, disabled | Keep schema execution restricted. Exercise migrations and FTS operations under these settings. |
+
+Treat the timeout and hardening settings as integration choices. If WAL grows, find long-lived readers before changing thresholds. Attempt a passive checkpoint in idle time and record remaining frames. Avoid waiting on readers during every save. Clean shutdown can attempt maintenance after draining work. Correct recovery must also work after abrupt termination.
+
 ## Failure and exit
 
-| Condition | Required outcome |
-| --- | --- |
-| Busy or locked | Bound retries by a deadline. Retry a mutation only after establishing it did not commit. |
-| Constraint, permission or disk failure | Roll back the affected transaction. Preserve recoverable input and report a safe action. |
-| Uncertain commit | Reconcile against persisted identity and revision before retrying. Avoid duplicate inserts and usage increments. |
-| Corruption or incompatible schema | Stop unsafe writes, preserve files and offer controlled recovery. Do not silently recreate the collection. |
-| Unexpected process death | Let SQLite recover its journal. Preserve WAL sidecars with their database. Resolve interrupted maintenance and reopen locked. |
+Use [failure contracts](errors.md) to decide whether to retry or stop. After process death preserve WAL sidecars with their database and let SQLite recover. Resolve interrupted maintenance, reopen locked and rebuild disposable state. An interrupted initial setup must yield either a complete recognized database or a recoverable initialization failure.
 
 On normal quit resolve pending saves and the active draft first. Stay or failed Save keeps the session open. Once confirmed, stop admission, revoke the vault, clear owned sensitive clipboard data, finish or roll back transactions, stop maintenance, close handles and release the instance lock last. Leave no service running.
 
