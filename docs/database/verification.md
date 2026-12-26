@@ -8,6 +8,7 @@ These are proposed validation priorities. P0 resolves storage and privacy contra
 
 | Workload | Required observation |
 | --- | --- |
+| Production schema | Create both item families, purge and reopen. Verify the allocator, tag collisions, reminder state and versioned credential envelopes on fresh and migrated databases. |
 | Home Frequency | Compare full and paginated ordering against exact scoring at a fixed instant, after a half-life and after counted uses. Check pinned groups, descending and reversed ties, preserved anchors and zero database writes on refresh. |
 | Relational tags and stacked filters | Cross Unicode spelling variants, spaces, multiple required tags, type and language unions, Trash-only tags and orphan cleanup. Compare every page and suggestion to a reference set. |
 | Mixed ranking | Merge ordinary and unlocked items with ties across page boundaries. Apply every private flag combination. Lock during ranking. Verify exact accessible IDs, no hidden counts and no stale tag or excerpt. |
@@ -27,6 +28,18 @@ These are proposed validation priorities. P0 resolves storage and privacy contra
 | Soak | Measure idle CPU, settled RSS and 30-minute growth through repeated workloads and lock cycles. Record transient unlock peaks separately. |
 | Startup | Measure cold and warm launches to interactive desktop across supported targets. Document OS cache state, cleanup and migration costs. Separate rendering and database time. |
 
+## Memory hypotheses
+
+The 48-byte ranking entry estimate gives 480,000 bytes at 10k items before capacity, sorting and allocator overhead. Measure actual entry layout, vector capacity and temporary allocations. Compare incremental storage RSS with the exploratory 10–25 MB range, isolating transient key derivation. Neither estimate is an acceptance threshold. Apply the [whole-app limits](../REQUIREMENTS.md#resource-budgets).
+
+## Qualify a change
+
+1. Use disposable empty, 1k, 10k and stress-scale 50k collections. Include tied times, long bodies, identifier punctuation, Unicode tags, overlapping filters, encrypted secrets and overdue Trash. Fix clock and logical input across variants. Keep keys and nonces fresh.
+2. Assert matching ordered IDs, counts and excerpts against a simple reference. Measure initial cursor acquisition separately from page traversal. Capture `EXPLAIN QUERY PLAN` for the exact projections and predicates. Verify index use and unexpected sorts without asserting SQLite's entire plan string.
+3. Exercise concurrent typing, saving, searching, lock, retention and backup. Delay and cancel work at transaction boundaries. Reopen after process kills, check integrity, foreign keys, FTS parity and secret markers. Process kills do not simulate power failure.
+4. Record build revision, target, CPU, memory, filesystem, OS image, toolchain, SQLite version, settings, sample counts and cache state. Separate clean builds from rebuilds and diagnostic traces from timed runs. Report p50/p95/p99, completed operations, RSS, DB/WAL bytes and failures. Thirty hot samples give noisy tails. Single snapshots give no latency distribution.
+5. Compare the integrated app against the product budgets. Measure actual interactive startup, input latency, idle CPU/RAM and soak growth. A headless reopen or process RSS sample cannot establish these passes. Record untested cases explicitly.
+
 ## Evidence to retain
 
-Use the [measurement procedure](evidence.md#qualify-a-change). Record the fixture, clock, expected outcome, observed result, revision, runner, command, sample counts and redacted trace location for each case. Include failures, cancellations and unsupported combinations. Distinguish measured passes, failures and untested cases. Never average away a wrong result, a leaked marker, an invalid snapshot or a platform exceeding a hard limit.
+Record the fixture, clock, expected outcome, observed result, revision, runner, command, sample counts and redacted trace location for each case. Include failures, cancellations and unsupported combinations. Distinguish measured passes, failures and untested cases. Never average away a wrong result, a leaked marker, an invalid snapshot or a platform exceeding a hard limit.

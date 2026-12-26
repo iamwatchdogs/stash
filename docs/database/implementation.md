@@ -2,7 +2,7 @@
 
 [Database](../DATABASE.md) · [Architecture](architecture.md) · [Qualification and open experiments](verification.md)
 
-For a new implementation work down the table. For an existing feature start at the first affected boundary and rerun downstream cases that depend on it. Each row ends with observable evidence. The lab is a comparison fixture, never proof that the app passes.
+For a new implementation work down the table. For an existing feature start at the first affected boundary and rerun downstream cases that depend on it. Each row ends with observable evidence.
 
 | Stage | Deliverable | Exit criterion |
 | --- | --- | --- |
@@ -17,13 +17,3 @@ For a new implementation work down the table. For an existing feature start at t
 | 9. Portability | [Snapshots, replacement and JSON import](backup.md) | A WAL-only commit survives backup. Staging failures preserve the old collection. No secret enters ordinary export. |
 | 10. Resilience | [Fault injection](verification.md) and [error outcomes](errors.md) | Repeat every interrupted transition across reopen. Verify integrity, authorization, search parity and committed counts after each run. |
 | 11. Integration | Desktop using release settings | Record [budget results](../REQUIREMENTS.md#resource-budgets) and [release scenarios](../REQUIREMENTS.md#release-acceptance) per platform. Identify unmeasured cases and regressions explicitly. |
-
-## Independent assessment
-
-The original design review returned **WARN** from all three perspectives. The database mechanisms are viable. These findings limit which contracts can be called validated.
-
-- **Data modeling.** Fixture IDs and flat tags do not exercise production identity, relational tags, reminder state, versioned credentials or the full Home query. Prove those with the real migrations and populated schema.
-- **Lifecycle and privacy.** Exercise authorization at commit and delivery, the locked retention boundary and exclusive replacement. A successful process-kill test cannot establish hardware power-loss behavior.
-- **Performance.** Exclude cancelled reads from completed throughput. Test caches under edits, compare ranking against an exact reference and separate cursor acquisition from page traversal. Test realistic typing before estimating savings.
-
-Keep each finding open until its [verification case](verification.md) has reproducible evidence. Change the implementation decision only when correctness and the affected resource budgets still hold.
