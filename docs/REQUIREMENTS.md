@@ -51,7 +51,7 @@ Use disposable local databases and synthetic credentials. Run the following suit
 | Suite | Coverage |
 | --- | --- |
 | [Workspace](requirements/acceptance/workspace.md) | Home, Search, ordinary retrieval, cards, Preview and navigation |
-| [Editing](requirements/acceptance/editing.md) | Validation, independent drafts, metadata, rendering and write failures |
+| [Editing](requirements/acceptance/editing.md) | Validation, single-draft type-switch guard, metadata, rendering and write failures |
 | [Security](requirements/acceptance/security.md) | Secret fields, PIN setup/change, clipboard ownership, lock boundaries and storage |
 | [Lifecycle](requirements/acceptance/lifecycle.md) | Trash retrieval, retention, Undo, reminders, data transfer and exit |
 | [Presentation](requirements/acceptance/visual.md) | Settings, Help, accessibility, feedback, motion, fallback rendering and resource budgets |

@@ -6,7 +6,7 @@ The interview left the following details open. Use these decisions for v1 implem
 
 | Area | Decision selected for v1 | Reason |
 | --- | --- | --- |
-| [Draft exits](items.md#leaving-or-continuing-a-session) | Resolve remaining drafts individually on exit. Keep them during continued entry. | Protect work without interrupting consecutive saves. |
+| [Draft exits](items.md#leaving-or-continuing-a-session) | Hold a single active draft with a dirty type-switcher guard (**Stay** focused by default) and uniform **Back** control; defer parallel multi-draft sessions and Secret `Cancel` to [FUTURES.md](../FUTURES.md). | Prevent accidental data loss with minimal v1 complexity. |
 | [Validation and duplication](items.md) | Accept title-only documents, ignore blank rows, preserve repeated labels and reset private search consent on copies. | Avoid losing input or silently expanding search access. |
 | [Tag identity](items.md#titles-and-tags) | Bound tag length, preserve internal spaces and scope suggestions by collection. | Keep chips manageable and exclude inaccessible terms. |
 | [Vault](vault.md) | Use a minimal 4-digit PIN wrapping the vault key (DEK) in v1; defer master password, recovery key, reset and secret export to [FUTURES.md](../FUTURES.md). Require a fresh open for the unmasked preference after deactivation. | Keep v1 simple and swappable while preventing incidental disclosure. |

@@ -4,9 +4,9 @@
 
 ## Creation and editing
 
-Use the full page. Put Back at left, then a compact segmented control with icons and visible **Note**, **Snippet** and **Secret** labels. Use a dropdown if space is insufficient. Place type-specific controls and Save at right. Keep the title above the editor. Focus the body for a new note or snippet. Focus Name for a new unlocked secret. Fix the type when editing an existing item.
+Use the full page. Put Back at left, then a compact segmented control with icons and visible **Note**, **Snippet** and **Secret** labels. Use a dropdown if space is insufficient. Place type-specific controls and Save at right. Keep the title above the editor. Focus the body for a new note or snippet. Focus Name for a new unlocked secret. All three type tabs are enabled on a blank or unsaved creation draft; disable the other type tabs when editing an existing item (including after first save via **Keep editing**) and when duplicating.
 
-Switching type restores its own draft, selection and scroll position. If Secret requires setup or unlock, complete that flow before accepting secret input. On cancellation return to the previous safe draft. Provide explicit Cancel for secrets.
+Hold one active draft at a time. Switching tabs on a clean draft switches immediately. Switching tabs while dirty opens the [dirty type-switcher guard](../requirements/items.md#leaving-or-continuing-a-session) with **Stay** focused by default (**Save / Discard / Stay** when valid, **Discard / Stay** when invalid). If Secret requires setup or unlock, run the guard first on a dirty Note or Snippet, execute **Save** or **Discard**, then open setup/unlock (on cancel, stay on the saved item after **Save** or return to a blank previous-type draft after **Discard**; for a clean draft return to that clean draft). Use **Back** uniformly for all three types; there is no separate Secret Cancel button.
 
 - **Note** uses Markdown only. Group Editor, Split and Preview icons with tooltips. Editor fills the width. Split places source on the left and rendered output on the right. Preview fills the width with rendered content. Apply Note wrapping and line numbers plus shared indentation preferences. Render from the latest unsaved draft. Preserve source position across modes. A draft preview never updates a collection card.
 - **Snippet** uses the same writing area with a manual language picker in place of Markdown controls. Show one monospace code block with syntax highlighting. Apply line numbers, indentation and wrapping from preferences.
@@ -51,8 +51,8 @@ Expand automatically on any line break, including multiline paste, or beyond 128
 
 The Save button follows the user's preference. Shortcuts keep their meaning regardless of that preference.
 
-- **Save and return** (Ctrl/Cmd+S) commits the item and [resolves other drafts](../requirements/items.md#leaving-or-continuing-a-session) before restoring the originating workspace.
-- **Save and start a new entry** (Ctrl/Cmd+Enter) commits the item and opens a blank draft of the same type.
-- **Keep editing** commits the item and retains the editor position.
+- **Save and return** (Ctrl/Cmd+S) commits the item and restores the originating workspace.
+- **Save and start a new entry** (Ctrl/Cmd+Enter) commits the item, opens a blank draft of the same type and re-enables all three type tabs.
+- **Keep editing** commits the item, retains the editor position and keeps the other type tabs disabled (saved type fixed).
 
 Apply the destination only after a successful commit. Use [title fallbacks and draft safeguards](../requirements/items.md#drafts-and-commits). An empty optional field never opens a prompt. Show Unsaved, Saving, Saved or a recoverable error inline. When autosave is enabled, explain that it starts after the first explicit save.
