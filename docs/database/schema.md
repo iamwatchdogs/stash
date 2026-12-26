@@ -14,22 +14,48 @@ Stash presents three logical item types (`Note`, `Snippet`, `Secret`) through a 
 - **Secrets** live in `secrets` with authenticated encrypted payloads so plaintext secret metadata never enters ordinary columns, indexes, temp tables or FTS5.
 - **Single database rationale.** Separate databases per item type would add cross-file coordination, backup skew and crash-recovery complexity without helping the measured workload.
 
-```text
-       tags
-        │ 1
-        │ *
-    item_tags
-        │ *
-        │ 1
-      items ─────────── item_fts (1:1 derived, includes Trash)
+```mermaid
+erDiagram
+    tags {
+        INTEGER id PK
+        TEXT display_name
+        TEXT normalized_name UK
+    }
 
-      vault
-        │ 1
-        │ *
-     secrets ────────── authenticated encrypted payload
+    item_tags {
+        INTEGER item_id PK, FK
+        INTEGER tag_id PK, FK
+    }
 
-     settings
-     maintenance_state
+    items {
+        INTEGER id PK
+    }
+
+    item_fts {
+        INTEGER rowid PK "matches items.id"
+    }
+
+    vault {
+        INTEGER singleton PK "fixed 1"
+    }
+
+    secrets {
+        INTEGER id PK
+        BLOB payload "authenticated encrypted"
+    }
+
+    settings {
+        TEXT key UK
+    }
+
+    maintenance_state {
+        INTEGER id PK "fixed 1"
+    }
+
+    tags ||--o{ item_tags : "labels"
+    items ||--o{ item_tags : "tagged via"
+    items ||..|| item_fts : "1:1 derived, includes Trash"
+    vault ||..o{ secrets : "logical ownership"
 ```
 
 ## Identity and time

@@ -16,11 +16,11 @@ Use the [lab results](evidence.md) for calibration. The proposed v1 envelope and
 
 ### Credential envelope
 
-`vault` stores zero or one row (`id = 1` per [schema](schema.md#protected-and-application-records)).
+`vault` stores zero or one row. The [schema](schema.md#protected-and-application-records) names its key `singleton`. Its fixed value supplies the credential slot ID used in the wrap AAD.
 
 | Field | Measured (lab `cc50470`) | Design proposal (v1) |
 | --- | --- | --- |
-| Row identity | `singleton = 1` | `id = 1` (`CHECK (id = 1)`) |
+| Row identity | `singleton = 1` | `singleton = 1` |
 | Format version | Implicit (single lab format) | Integer `envelope_version` (start at `1`; reject unknown versions) |
 | KDF algorithm | Hardcoded Argon2id `v0x13` | Integer or allowlisted text `kdf_alg` (`argon2id_v13`) |
 | KDF parameters | Hardcoded `19 * 1024` KiB, `2` passes, `1` lane | Stored positive integers `kdf_memory_kib`, `kdf_iterations`, `kdf_lanes` |
@@ -31,7 +31,7 @@ Use the [lab results](evidence.md) for calibration. The proposed v1 envelope and
 
 Before allocating Argon2id memory—on unlock, Change PIN, migration, and **backup restore validation**—validate:
 
-1. Row count is 0 or 1, with `id = 1`.
+1. Row count is 0 or 1. If present, the row has `singleton = 1`.
 2. `envelope_version`, `kdf_alg`, and `wrap_alg` are supported allowlisted values.
 3. `salt` and `wrapped_key` byte lengths match the algorithm's exact requirement (or bounded range for future schemes).
 4. KDF parameters are positive and within hard compile-time bounds (proposed initial v1 cap: `kdf_memory_kib` in `[8 * 1024, 256 * 1024]`, `kdf_iterations` in `[1, 16]`, `kdf_lanes` in `[1, 8]`). Reject crafted backups claiming excessive memory or passes before calling Argon2id.

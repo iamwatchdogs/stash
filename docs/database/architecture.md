@@ -6,21 +6,30 @@ Use a single local database, a blocking SQLite worker and a separate vault autho
 
 ## Ownership and data flow
 
-```text
-Application state (workspace, selection, draft)
-        │ typed intent + current generations
-        ▼
-Domain operations ───────► Vault session (keys, authorization, private search)
-        │                         │ sealed bytes or revocation
-        ▼                         ▼
-Bounded command queue ──► Database worker ──► One local SQLite database
-                                │                ├ ordinary rows, tags, FTS5
-                                │                ├ credentials, encrypted rows
-                                │                └ preferences, maintenance
-                                ▼
-                 Committed changes or scoped read results
-                                │
-                   Validate generations before display
+```mermaid
+flowchart TD
+    app_state["Application state<br/>(workspace, selection, draft)"]
+    domain_ops["Domain operations"]
+    vault_session["Vault session<br/>(keys, authorization, private search)"]
+    cmd_queue["Bounded command queue"]
+    db_worker["Database worker"]
+    results["Committed changes or scoped read results"]
+    gen_check["Validate generations before display"]
+
+    subgraph sqlite_db["One local SQLite database"]
+        ordinary_data["Ordinary rows, tags, FTS5"]
+        secret_data["Credentials, encrypted rows"]
+        app_data["Preferences, maintenance"]
+    end
+
+    app_state -->|"typed intent + current generations"| domain_ops
+    domain_ops --> vault_session
+    domain_ops --> cmd_queue
+    vault_session -->|"sealed bytes or revocation"| db_worker
+    cmd_queue --> db_worker
+    db_worker --> sqlite_db
+    db_worker --> results
+    results --> gen_check
 ```
 
 Use these as Rust module boundaries. A worker owns its connection. A module boundary alone does not require another thread, crate or service.
