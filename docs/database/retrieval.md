@@ -1,21 +1,19 @@
 # Database retrieval
 
-[Database](../DATABASE.md) · [Retrieval rules](../requirements/retrieval.md) · [Schema](schema.md#indexes-and-checks) · [Indexing](indexing.md) · [Ranking](ranking.md)
+[Database](../DATABASE.md) · [Retrieval rules](../requirements/retrieval.md) · [Schema](schema.md#indexes-and-checks) · [Indexing](indexing.md) · [Ranking](ranking.md) · [Evidence](evidence.md#prefix-measurements)
 
 ## Choose the access path
 
 | Request | Execution |
 | --- | --- |
-| Home Frequency | Load the covering metadata projection once (`plain_meta` + unlocked `secret_meta`), maintain it after commits and apply [the exact ranking formula and ties](../requirements/retrieval.md#frequency-ranking) at one UTC instant. Cache ordered IDs in `cached_order`. Refresh without database writes. See [Ranking](ranking.md). |
-| Updated, Created, Title or Trash dates | Use a bounded keyset page. Carry the last sort tuple and ID. For newest `Updated`, continue at older timestamps or larger IDs at the same timestamp. Reverse only the primary key. Use identical collation for order and cursor comparisons. See [Indexing](indexing.md#pagination-strategy). |
-| Mixed ordinary and unlocked results | Filter each source, compare with one shared ordering, then take the global page. Keep the merged order scoped to the session. Avoid limiting one source before applying its filters. |
-| Card or detail | Fetch metadata and bounded source excerpts for visible IDs, restoring requested order after batch lookup. Fetch full source only on demand. |
+| Home Frequency | Load the covering metadata projection once (`plain_meta` + unlocked `secret_meta`), update it after commits, and score at one UTC instant per [Ranking](ranking.md). Cache ordered IDs in `cached_order`. Zero writes on read. |
+| Updated, Created, Title or Trash dates | Bounded keyset page carrying `(sort_key, id)`. For newest `Updated`, continue at `updated_at <= ?1 AND (updated_at < ?1 OR id > ?2)`. Reverse only the primary key. Match collation between `ORDER BY` and cursor predicates. See [Indexing](indexing.md#pagination-strategy). |
+| Mixed ordinary and unlocked results | Filter each source first, compare with one shared ordering, then take the global page. Keep merged order scoped to the session. Never apply `LIMIT` to one source before filtering and merging. |
+| Card or detail | Fetch metadata and bounded source excerpts for visible IDs, restoring requested order after batch lookup. Fetch full `body` only on demand. |
 
-Apply [category intersections](../requirements/retrieval.md#stackable-filters) before paging. For multiple tags require all distinct selected keys. Scope tag and language suggestions to the accessible collection. Use the same scope for result counts. Group pins only on unfiltered Home. Discard cursors when filters, sort, authorization or committed membership change. Restore anchors by ID.
+Apply [category intersections](../requirements/retrieval.md#stackable-filters) before paging. Multi-tag filters match all distinct selected `tags.normalized_name` keys (and unlocked secret canonical tags). Scope tag suggestions, language suggestions and result counts to the accessible collection. Group pins only on unfiltered Home. Discard cursors when filters, sort, authorization or committed membership change. Restore scroll anchors by stable ID.
 
 ## Search
-
-**Evidence status.** The [lab](evidence.md#baseline-and-limits) measured ordinary FTS5 search in a mixed 10,000-row collection with one encrypted record in ten. At 50k the Intel Mac's 109.95 ms p95 was for the common query. Validate production `item_fts`, relational tag flattening, Unicode parity, Trash body search and unlocked secret merging separately.
 
 ### Pipeline
 
@@ -42,82 +40,89 @@ flowchart TD
 
 ### FTS5 mapping, Trash and repair
 
-1. **Columns and identity.** `item_fts` is a derived FTS5 virtual table with `rowid = items.id`, `heading` generated from `title` and ordinary `tags`, and `detail` generated from `description`, `body` and snippet `language`. (The lab called this table `terms` with `tokenize='ascii'`.) Keep one row per ordinary item **including Trash** so Trash can search deleted bodies while ordinary retrieval filters `deleted_at IS NULL`.
-2. **Tokenizer starting point and versioning.** Start from the lab's pretokenized `tokenize='ascii'` configuration, where Rust splits and lowercases before indexing so non-ASCII letters stay intact. Verify Unicode parity explicitly (for example `café`, `naïve`, `über`, `Straße`, `αβγδ`, `日本語`, `東京` from the lab parity fixture). Assign a tokenizer version to the schema metadata; any tokenizer rule change requires rebuilding `item_fts` from authoritative source tables before querying with the new rules.
-3. **Transactional ownership.** Update `items`, `item_tags` and `item_fts` in the same write transaction (see [Writes](writes.md#commit-one-revision)). On permanent purge, delete the `item_fts` row together with the `items` row.
-4. **Repair and rebuild.** Because `item_fts` is strictly disposable and derived, rebuild it deterministically from `items` joined with `tags` and `item_tags` inside a write transaction (delete/repopulate `item_fts` for every row in `items`, including Trash, then verify row-count parity with `items`). Never repair FTS by guessing from stale cached text; always regenerate from authoritative source columns.
+1. **Columns and identity.** `item_fts(rowid, heading, detail)` is a derived FTS5 virtual table with `tokenize = 'ascii'` and `rowid = items.id`. Build `heading` from `title` and ordinary `tags.display_name` (joined through `item_tags`), and `detail` from `description`, `body` and snippet `language`. Keep one row per ordinary item **including Trash** so Trash searches deleted bodies while ordinary retrieval filters `items.deleted_at IS NULL`.
+2. **Pretokenization and versioning.** Rust emits space-separated, normalized, case-folded tokens before writing to `item_fts` so FTS5's `ascii` tokenizer keeps non-ASCII letters intact (verify `café`, `naïve`, `über`, `Straße`→`strasse`, `αβγδ`, `日本語`, `東京`). Track a tokenizer version in schema metadata; any tokenizer rule change requires rebuilding `item_fts` from authoritative tables before querying.
+3. **Transactional ownership.** Update `items`, `item_tags`, orphan `tags` and `item_fts` in one write transaction ([Commit one revision](writes.md#commit-one-revision)). On permanent purge, delete the `item_fts` row with the `items` row.
+4. **Repair and rebuild.** Rebuild `item_fts` deterministically inside a write transaction by clearing and repopulating every row from `items` joined with `item_tags` and `tags` (including Trash), then assert rowid parity with `items`. Never repair from cached text.
 
-### Prefix index decision (measured H2 result)
+### Prefix index decision
 
-Do **not** enable extra FTS5 `prefix='2 3 4'` indexes in v1. In `stash-sqlite-lab` (`cc50470`, 10 measured CI cells, 10,000 rows), `prefix='2 3 4'` delivered only minimal short-query benefit while severely penalizing storage, writes and snapshots:
+Do **not** enable FTS5 `prefix='2 3 4'` in v1; extra prefix tables inflate DB size, saves and backups for negligible short-prefix gain ([evidence](evidence.md#prefix-measurements)). Standard FTS5 supports `"token"*` prefix queries directly. Treat bounded top-k ranking as a conditional optimization only after production mixed-ranking benchmarks confirm parity and gain.
 
-| Metric (`prefix` vs `baseline`, 10 CI cells) | Observed result |
-| --- | --- |
-| Database size | `+3,936,256 B` (`+39%`, `1.39×` across all cells) |
-| Save p95 | `3.54×` median (`0.70–61.70×`) |
-| Backup time (`n=1`) | `1.62×` median (`1.08–5.11×`) |
-| Restore time (`n=1`) | `1.55×` median (`1.15–1.69×`) |
-| Short-prefix FTS p95 | `0.96×` median (`0.68–1.04×`) |
+### Shared Rust tokenizer
 
-Standard FTS5 still supports prefix matching (`"token"*`) without extra prefix tables. Keep **bounded top-k ranking** (lab `bounded` variant: `0` extra DB bytes, `common` p95 `0.97×` median, range `0.90–1.89×`; `short` p95 `0.95×`, range `0.52–0.98×`) as a conditional future optimization once production mixed ranking is benchmarked.
+Apply [matching rules](../requirements/retrieval.md#search-scope-and-matching) using one Rust function `tokenize(input) -> Vec<String>` for `item_fts` indexing, query parsing and unlocked secret matching.
 
-### Shared Rust tokenizer and identifier tests
+**Exact algorithm (run in order):**
 
-Apply [matching and excerpt rules](../requirements/retrieval.md#search-scope-and-matching). Use one Rust tokenizer for FTS indexing, query parsing and unlocked secret matching. Split before case folding. Preserve the intact alphanumeric identifier alongside its component parts so both whole-identifier prefixes and part prefixes match. Treat blank/whitespace-only input as browsing and nonblank input yielding zero tokens as zero matches.
+1. **Normalize.** Apply Unicode NFC normalization so composed and decomposed forms (e.g. `café` vs `cafe\u{0301}`) match identically.
+2. **Segment into intact runs.** Split on every character where `!ch.is_alphanumeric()`, discarding separators (whitespace, punctuation, symbols, `_`, `:`, `.`, `(`, `)`, `"`, `*`, `'`, `-`, `/`). Each maximal contiguous `is_alphanumeric()` slice is one **intact run**. Note that Rust's `is_alphanumeric()` is partitioned by `is_alphabetic()` and `is_numeric()`.
+3. **Split parts before case folding.** Within each intact run of scalar values `c[0..n]`, start a new part before `c[i]` (`i > 0`) when any rule holds:
+   - **Digit boundary:** `c[i-1].is_numeric() != c[i].is_numeric()` (letter ↔ digit transition in either direction; uses Rust `char::is_numeric()`, i.e. Unicode `Nd | Nl | No`, so CJK ideographs like `京` stay alphabetic and `東京` stays intact).
+   - **Lower-to-upper boundary:** `c[i-1].is_lowercase() && c[i].is_uppercase()`.
+   - **Acronym boundary:** `c[i-1].is_uppercase() && c[i].is_uppercase()` and `c[i+1]` exists with `c[i+1].is_lowercase()` (splits before the final uppercase letter starting a lowercase word after an uppercase run).
+   - Caseless scripts (`日本語`, `東京`) and uniform-case runs (`αβγδ`) stay intact.
+4. **Full Unicode case folding and deduplication.** Apply **full Unicode case folding** (e.g. `ß` → `ss`, `É` → `é`, `Σ`/`ς` → `σ`) to the intact run and to each part. Emit the folded intact run followed by each folded part, deduplicating identical tokens in order (so single-part runs emit once).
 
-| Original input | Expected searchable tokens | Notes |
+**Query construction:**
+
+- Blank/whitespace-only raw input → empty-query browsing (do not run `MATCH`).
+- Nonblank raw input yielding zero tokens → zero matches immediately (do not run `MATCH`).
+- Otherwise run the exact same `tokenize()` on the raw query, deduplicate tokens preserving order, escape any `"` as `""`, format each as `"{token}"*`, join with ` AND `, and pass as a bound SQL parameter to `item_fts MATCH ?1`.
+- Because `tokenize()` emits both the intact token and its split parts for queries as well:
+  - CamelCase/acronym queries (`HTTPServer`, `getHTTPResponse`, `URL2Path`) require the intact token prefix **and** every part prefix — they match the same joined identifier (and longer prefixes like `HTTPServerConfig`), not separate `http_server` / `http server` occurrences.
+  - Separated queries (`http_server`, `http server`) emit only `http`, `server` and match both `HTTPServer` and `http_server`.
+  - Lookahead-1 acronym splitting means mid-typing `getHTTPR` (before `e`) yields `gethttpr`, `get`, `httpr`, which does not match `getHTTPResponse` until the lowercase character arrives.
+
+| Original input | Indexed tokens (folded, deduplicated) | Query `MATCH` expression |
 | --- | --- | --- |
-| `read_file` | `read`, `file` | Underscore separator |
-| `readFile2` | `readfile2`, `read`, `file`, `2` | Intact word + lower-to-upper + letter/digit splits |
-| `HTTPServer` | Intact identifier and acronym-aware parts | Freeze exact acronym boundary rule in the tokenizer contract before shipping (lab's simple `p.is_lowercase() && ch.is_uppercase()` check does not split `HTTP` from `Server`) |
-| `std::collections` | `std`, `collections` | Punctuation separator |
-| `user_id_42` | `user`, `id`, `42` | Underscore + digit separation |
-| `foo.bar()` | `foo`, `bar` | Punctuation stripped |
+| `read_file` | `read`, `file` | `"read"* AND "file"*` |
+| `readFile2` | `readfile2`, `read`, `file`, `2` | `"readfile2"* AND "read"* AND "file"* AND "2"*` |
+| `HTTPServer` | `httpserver`, `http`, `server` | `"httpserver"* AND "http"* AND "server"*` |
+| `getHTTPResponse` | `gethttpresponse`, `get`, `http`, `response` | `"gethttpresponse"* AND "get"* AND "http"* AND "response"*` |
+| `URL2Path` | `url2path`, `url`, `2`, `path` | `"url2path"* AND "url"* AND "2"* AND "path"*` |
+| `std::collections` | `std`, `collections` | `"std"* AND "collections"*` |
+| `user_id_42` | `user`, `id`, `42` | `"user"* AND "id"* AND "42"*` |
+| `foo.bar()` | `foo`, `bar` | `"foo"* AND "bar"*` |
+| `Straße` | `strasse` | `"strasse"*` |
 
 ### Hostile and malformed query tests
 
-User input must **never** enter the FTS5 `MATCH` grammar directly. Build the query string exclusively from escaped, quoted prefix terms (`"token"*`) joined by `AND`, and pass it as a bound SQL parameter.
+User input must **never** enter the FTS5 `MATCH` grammar directly.
 
 | Raw query input | Expected behavior |
 | --- | --- |
 | `"` | Zero matches (no syntax error) |
 | `***` | Zero matches |
 | `*` | Zero matches |
-| `foo OR bar` | Tokenized as literal terms `foo`, `or`, `bar` joined by `AND` (never an FTS `OR` operator) |
+| `foo OR bar` | Literal terms `"foo"* AND "or"* AND "bar"*` (never FTS `OR`) |
 | `file OR missing` | Zero matches when `or` / `missing` are absent |
 | `NOT` | Literal prefix term `"not"*` (never boolean negation) |
-| `read_file` | Identifier-aware prefix match on `read` and `file` |
-| `"file" *` | Quotes and `*` treated as separators; matches token prefix `"file"*` |
+| `read_file` | `"read"* AND "file"*` |
+| `"file" *` | Quotes and `*` stripped as separators; `"file"*` |
 | `' ; DROP TABLE items; --` | Parameterized literal tokens; zero SQL injection |
-| Whitespace only (`"  "`) | Empty-query browsing behavior for the active workspace |
+| Whitespace only (`"  "`) | Empty-query browsing for active workspace |
 
 ### Excerpts and unlocked secret search
 
-1. **Join and filter first.** Join `item_fts` to `items` by `rowid` and enforce collection (`deleted_at IS NULL` vs `IS NOT NULL`) and active filter predicates before ranking.
-2. **Unlocked secret isolation.** Match eligible secret fields only in unlocked memory under [vault rules](vault.md#payload) (never secret values; private notes and expiry only when their respective flags are enabled). Merge both sources using the shared comparator described in [Mixed ranking](ranking.md#mixed-ordinary-and-unlocked-secret-ranking).
-3. **Excerpts from original source.** Locate contextual excerpts against original `body` / `description` rather than `item_fts` columns because expanded identifier tokens change character offsets. Never excerpt private notes or secret values.
+1. **Join and filter first.** Join `item_fts` to `items` on `item_fts.rowid = items.id`; enforce `items.deleted_at IS NULL` (or `IS NOT NULL` for Trash) and active filter predicates before ranking.
+2. **Unlocked secret isolation.** Run the same `tokenize()` and `starts_with` prefix matching only in unlocked memory under [vault payload rules](vault.md#payload) (`name`, `tags`, `description`, and `rows` labels addressed by 0-based array position; `private_notes` and local `YYYY-MM-DD HH:mm` `expires_at` only when opted in; never secret `value`s). Merge both sources with the shared comparator in [Mixed ranking](ranking.md#mixed-ordinary-and-unlocked-secret-ranking).
+3. **Excerpts from original source.** Compute contextual excerpts against raw `items.body` / `items.description` (never `item_fts`, where expanded identifier tokens shift character offsets). Never excerpt `private_notes` or secret `value`s.
 
 ### Scope and cancellation
 
-Debounce search input per [retrieval rules](../requirements/retrieval.md#search-scope-and-matching) (100–200 ms). Assign a monotonically increasing request generation on every change to:
+Debounce input by 100–200 ms. Increment a monotonic request generation on any change to: query text, active filters, workspace (Home, Search, Trash), sort field or direction, collection scope, vault session generation, or database generation.
 
-- Query text
-- Active filters
-- Workspace (Home, Search, Trash)
-- Sort field or direction
-- Collection scope
-- Vault session generation
-- Database generation
-
-Cancel obsolete SQLite/search work where safe, and recheck **request generation, database generation and vault session generation** before publishing **any** response—including empty results, result counts and tag/language suggestions. Cancellation is both a responsiveness mechanism and a privacy boundary: late responses from an unlocked session or prior database must never render after lock or replacement.
+Cancel obsolete work where safe, and recheck **request generation, database generation and vault session generation** before publishing any response — including empty results, counts and tag/language suggestions. Late responses from an old session or database must never render after lock or replacement.
 
 ## Verify
 
-Use [workspace acceptance](../requirements/acceptance/workspace.md) and these concrete checks:
+Check [workspace acceptance](../requirements/acceptance/workspace.md) plus:
 
-- Tied `updated_at` timestamps spanning page boundaries, reversed primary-key sort direction and mixed pin groups (pin grouping only on unfiltered Home).
-- Body-only match inside Trash returns the trashed item in Trash and excludes it from ordinary Search.
-- All identifier and hostile query rows above (including Unicode tags, `readFile2`, `HTTPServer` once the acronym rule is frozen, quotes, literal operators, SQL injection strings, punctuation alone and whitespace).
+- Tied `items.updated_at` across page boundaries, reversed primary-key sort, and pin grouping limited to unfiltered Home.
+- Body-only match in Trash appears in Trash and not in ordinary Search.
+- All identifier rows (`read_file`, `readFile2`, `HTTPServer`, `getHTTPResponse`, `URL2Path`, `std::collections`, `user_id_42`, `foo.bar()`, `Straße`), Unicode parity (`café`, `naïve`, `über`, `αβγδ`, `日本語`, `東京`, NFC composed vs decomposed), and all hostile query rows above.
+- Query asymmetry: `HTTPServer` matches `HTTPServer` and excludes `http_server`; `http_server` / `http server` matches both; `url2` matches `URL2Path`; `getHTTPR` yields zero matches for `getHTTPResponse`.
 - Ordered result IDs match identically before and after a full `item_fts` rebuild from authoritative tables.
-- Delay a tag lookup across vault lock and a page fetch across database replacement; neither may repopulate the old view, counts or suggestions.
-- Verify no `LIMIT` runs on ordinary results alone prior to merging unlocked secrets and applying filters.
+- Delay a tag lookup across vault lock and a page fetch across database replacement; neither repopulates old views, counts or suggestions.
+- Confirm no `LIMIT` runs on ordinary rows before filtering and merging unlocked secrets.
