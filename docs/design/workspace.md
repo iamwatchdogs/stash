@@ -50,7 +50,7 @@ Start with a 28% results column and 72% detail panel. Arrange one card per row i
 
 **Full-page viewing** replaces the collection. Keep Back at left and Edit and More at right. Put Pin, Duplicate and Delete in More. Keep direct Vault access for secrets. Keep the toolbar fixed. Scroll the document independently of the hidden collection. Start with the title, then optional description, read-only tags and full content. Omit empty metadata rows. Restore the document position on return from editing.
 
-Show rendered Markdown for notes and syntax-highlighted monospace code with language for snippets. In both views place Copy at the upper-right content boundary for notes and snippets. Make Copy the primary snippet action. For unlocked secrets provide per-field Reveal and Copy, private notes and expiry when present. Search inclusion does not control visibility. Edit opens the editor. Preserve the originating view through completion.
+Show rendered Markdown for notes and syntax-highlighted monospace code with language for snippets. In both views place Copy at the upper-right content boundary for notes and snippets. Make Copy the primary snippet action. For unlocked secrets provide per-field Reveal and Copy, private notes and expiry when present; masked fields stay at a uniform single-line height (like cards) without auto-expanding. Search inclusion does not control visibility. Edit opens the editor. Preserve the originating view through completion.
 
 ## Trash
 

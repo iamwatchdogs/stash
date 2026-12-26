@@ -43,9 +43,9 @@ Write changes directly to the active draft. Escape from the panel, the shortcut 
 
 Start with one blank row and **Add field**. Use a compact label column and a wider masked value. Provide individual Reveal/Hide, Copy, Expand/Collapse and Remove icons. Stack the label above the value when narrow. Keep each row's actions aligned with its value.
 
-Use the same fixed mask for all nonempty values. Never encode character count, line count or original line breaks in the mask. Use a common expanded height with internal scrolling. Confirm removal of a row with any input without echoing its contents. Remove empty rows directly.
+Use the same fixed mask glyph pattern for all nonempty values. Never encode character count, line count or original line breaks in the mask text itself. Use a common expanded height with internal scrolling. In the unlocked editor, content-driven auto-expansion and collapse blocking are intentional usability exceptions; unlocked cards and masked Preview/full-page fields remain equal-height and uniform within a layout (never content-expanded). Confirm removal of a row with any input without echoing its contents. Remove empty rows directly.
 
-Expand automatically on any line break, including multiline paste, or beyond 128 Unicode code points. Allow manual expansion. Preserve the full text and masking in both modes. Block collapse if line breaks would be lost. Copy the full value without requiring reveal. Place errors beside the relevant input without repeating sensitive text.
+Expand automatically on any line break, including multiline paste, or beyond 128 Unicode code points. Allow manual expansion. Preserve the full text and masking in both modes. When edited back to 128 code points or fewer on a single line, stay expanded until the user manually collapses the row. Block collapse if line breaks would be lost by disabling the Collapse control with a tooltip (without echoing sensitive text). Copy the full value without requiring reveal. Place errors beside the relevant input without repeating sensitive text.
 
 ## Saving
 

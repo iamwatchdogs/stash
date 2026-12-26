@@ -11,7 +11,7 @@ Stash is a native desktop workspace for finding, reading, copying and writing pe
 | [Preview](assets/main-page-3.png) | Results on the left and read-only detail on the right. |
 | [Item card](assets/sample-card.png) | Type, title, description, excerpt, tags and opening arrow. |
 
-The sketches show structure and interaction stages. Treat annotations as guidance. Use the text specifications for final controls, visibility and behavior. Home can look like Search after scrolling. Only search activation changes the workspace and its default order.
+The sketches are rough base wireframes that capture the initial UI structure and interaction stages. Treat annotations as guidance. `DESIGN.md` and its linked text specifications govern final controls, visibility and behavior. Home can look like Search after scrolling. Only search activation changes the workspace and its default order.
 
 ## Find the applicable design
 
