@@ -1,6 +1,6 @@
 # SQLite runtime
 
-[Requirements](../REQUIREMENTS.md) · [Startup and shutdown](../requirements/lifecycle.md#startup-and-shutdown)
+[Database](../DATABASE.md) · [Startup and shutdown](../requirements/lifecycle.md#startup-and-shutdown) · [Interrupted replacement](lifecycle.md#replacement)
 
 ## Ownership
 

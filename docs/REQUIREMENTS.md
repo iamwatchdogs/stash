@@ -12,6 +12,7 @@ Stash helps one person capture, find, inspect and copy notes, code snippets and 
 | Deferred post-v1 features | [Deferred features](FUTURES.md) |
 | Deletion, reminders, backups, import, export or shutdown | [Data lifecycle](requirements/lifecycle.md) |
 | Screen states, navigation, controls, visual behavior or user preferences | [Desktop design](DESIGN.md) |
+| SQLite schema, queries, persistence, vault storage, migrations, recovery or database performance | [Database design](DATABASE.md) |
 | Release qualification | [Resource budgets](#resource-budgets) and [acceptance scenarios](#release-acceptance) |
 
 These pages define the v1 implementation baseline. See [implementation choices](requirements/choices.md) for decisions that fill gaps in the interview. Requirements define data and behavior. Design defines their presentation, interaction and configurable defaults. Apply the vault rules to every view, including Trash, Help, suggestions and diagnostics.

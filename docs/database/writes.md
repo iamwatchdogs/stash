@@ -1,13 +1,13 @@
 # Writes and drafts
 
-[Items and writes](../requirements/items.md) · [Frequency accounting](../requirements/retrieval.md#frequency-ranking) · [Worker ownership](runtime.md#ownership)
+[Database](../DATABASE.md) · [Items and writes](../requirements/items.md) · [Frequency accounting](../requirements/retrieval.md#frequency-ranking) · [Worker ownership](runtime.md#ownership)
 
 ## Commit one revision
 
 1. Keep the active draft, last committed values and edit generation in memory. Compare stored fields by value. Apply the [duplicate exception](../requirements/items.md#duplicate-an-item). Validate and derive missing titles using the item rules before creating a record.
 2. Capture the draft generation, database generation, item ID and expected content revision. Allow one pending save per draft. First save and every secret save require explicit confirmation. Only existing ordinary items use the optional debounce in [Preferences](../design/preferences.md).
 3. In a short write transaction allocate a new identity or match the expected ID, live state and revision. For a stale match preserve the draft and surface a conflict. Reject changes to saved type. Check for a no-op before updating timestamps.
-4. Commit the item, tag links and corresponding FTS row together. For secrets use only the authorized encrypted write path. Roll back all parts on failure. Publish success only after commit.
+4. Commit the item, tag links and corresponding [FTS row](retrieval.md#search) together. For secrets use only the [authorized encrypted write path](vault.md#lock-races). Roll back all parts on failure. Publish success only after commit.
 5. Mirror committed metadata, invalidate affected orders and pages, and reapply the original query and selection by ID. If a mirror update fails, discard and reload it from SQLite. Keep later edits dirty against the new committed baseline. Resume a pending navigation only when the active generation is resolved.
 
 | Mutation | Persisted effect |
