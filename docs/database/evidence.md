@@ -53,7 +53,6 @@ Lab names `updated` and `deleted` correspond to production `updated_at` and `del
 
 | Extra prefix postings vs baseline | Median and range |
 | --- | --- |
-
 | Database size | `+3,936,256 B` (`+39%`, `1.39×` across all cells) |
 | Save p95 | `3.54×` median (`0.70–61.70×`) |
 | Backup time (`n=1`) | `1.62×` median (`1.08–5.11×`) |

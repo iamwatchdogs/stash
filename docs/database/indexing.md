@@ -24,7 +24,7 @@ Each index adds storage bytes and write amplification on inserts, updates, and d
 
 All benchmark measurements, CI cell counts, byte deltas, and latency ratios live in [Evidence](evidence.md#hypothesis-decisions). Production SQL templates use the canonical names from [Schema](schema.md#canonical-v1-bootstrap).
 
-Home metadata load (goal: covering index search on `idx_items_rank_meta`, zero table lookup):
+Home metadata load (goal: covering index search on `idx_items_rank_meta`, zero table lookup). **Must repeat `AND kind != 'secret'` verbatim** to match the partial index predicate — omitting it causes SQLite to skip `idx_items_rank_meta` even though `CHECK (kind IN ('note', 'snippet'))` already excludes `'secret'`:
 
 ```sql
 SELECT id, kind, pinned, usage_count, updated_at

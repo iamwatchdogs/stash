@@ -12,18 +12,6 @@ Stash presents three logical item types (`Note`, `Snippet`, `Secret`) through on
 - **Secrets** live in `secrets` with authenticated encrypted payloads so plaintext secret metadata stays out of ordinary columns, indexes, temp tables, and FTS5.
 - **Single database.** One file avoids cross-file coordination, backup skew, and crash-recovery skew between item types.
 
-Relationships only — see [Canonical v1 bootstrap](#canonical-v1-bootstrap) for columns, types, constraints, and triggers. `maintenance_state` is a standalone singleton allocator and bookkeeping table with no foreign-key edges to `items` or `secrets`.
-
-```mermaid
-erDiagram
-    tags ||--o{ item_tags : "labels"
-    items ||--o{ item_tags : "tagged via"
-    items ||..|| item_fts : "1:1 derived, includes Trash"
-    vault ||..o{ secrets : "required before insert"
-    maintenance_state
-    settings
-```
-
 ## Canonical v1 bootstrap
 
 Execute once on a confirmed-empty database with `foreign_keys = ON` and `trusted_schema = OFF` ([runtime](runtime.md#connection-policy)). All tables, guards, indexes, singleton initialization, `application_id` (`0x53545348` / `"STSH"`), and `user_version` (`1`) commit atomically.
@@ -42,7 +30,7 @@ CREATE TABLE maintenance_state (
         last_reminder_date IS NULL
         OR last_reminder_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
     ),
-    last_auto_backup_at INTEGER
+    last_auto_backup_at INTEGER CHECK (last_auto_backup_at IS NULL OR last_auto_backup_at >= 0)
 ) STRICT;
 
 INSERT INTO maintenance_state (id, last_item_id, last_reminder_date, last_auto_backup_at)
@@ -79,7 +67,7 @@ CREATE TABLE tags (
 
 CREATE TABLE item_tags (
     item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
-    tag_id  INTEGER NOT NULL REFERENCES tags(id)  ON DELETE CASCADE,
+    tag_id  INTEGER NOT NULL REFERENCES tags(id)  ON DELETE RESTRICT,
     PRIMARY KEY (item_id, tag_id)
 ) STRICT;
 
@@ -114,6 +102,12 @@ BEFORE INSERT ON secrets
 WHEN NOT EXISTS (SELECT 1 FROM vault WHERE singleton = 1)
 BEGIN
     SELECT RAISE(ABORT, 'vault must be configured before inserting secrets');
+END;
+
+CREATE TRIGGER trg_maintenance_state_no_delete
+BEFORE DELETE ON maintenance_state
+BEGIN
+    SELECT RAISE(ABORT, 'cannot delete maintenance_state singleton row');
 END;
 
 CREATE TRIGGER trg_vault_no_delete_with_secrets
@@ -251,7 +245,7 @@ Production normalizes ordinary tags relationally for case-insensitive uniqueness
 - **Normalization (single versioned Rust rule).** Validate per [titles and tags](../requirements/items.md#titles-and-tags), then compute `normalized_name` in Rust: Unicode-trim surrounding whitespace, apply **NFC**, then **full Unicode default case folding**, then **NFC**, preserving internal spaces. Do **not** rely on SQLite's ASCII `COLLATE NOCASE` for Unicode equivalence.
 - **Display spelling.** Persist the first accepted spelling in `tags.display_name` and reuse it when matching by `normalized_name`.
 - **Rule versioning.** Changing canonicalization requires a migration that detects and resolves collisions across existing `normalized_name` values before enforcing uniqueness.
-- **Lifecycle and orphans.** Retain `item_tags` rows while an item is trashed so restore preserves tags. Exclude Trash-only tags from editor suggestions. Delete an orphan `tags` row inside the write transaction when its last association disappears (edit or purge).
+- **Lifecycle and orphans.** Retain `item_tags` rows while an item is trashed so restore preserves tags. Exclude Trash-only tags from editor suggestions. Because `item_tags.tag_id` uses `ON DELETE RESTRICT`, delete `item_tags` links first (or let `ON DELETE CASCADE` on `items.id` remove them on purge), then delete any orphan `tags` row inside the same write transaction.
 - **Secret tag privacy.** Keep secret tags inside the encrypted payload; merge ordinary and unlocked secret tags only in ephemeral RAM. On lock, immediately wipe secret-derived suggestions, associations, and pending lookup responses.
 
 ## Protected and application records
