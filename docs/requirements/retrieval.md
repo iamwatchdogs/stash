@@ -47,7 +47,7 @@ Retain an explicit sort while editing a nonempty query. Clearing it restores the
 
 ## Frequency ranking
 
-Persist `usage_count`, `updated_at` and `frequency_score`. Count each successful explicit content copy, individual secret value copy and full-page open once. Do not count selection, preview, rendering, failed copies, searching, edits or autosave as uses. A use alone never changes `updated_at`. Opening or copying in Trash never changes usage count, update time or ordinary ranking.
+Persist only `usage_count` and `updated_at` (plaintext for notes and snippets; inside the encrypted payload for secrets). Do not persist `frequency_score`. Count each successful explicit content copy, individual secret value copy and full-page open once. Do not count selection, preview, rendering, failed copies, searching, edits or autosave as uses. A use alone never changes `updated_at`. Opening or copying in Trash never changes usage count, update time or ordinary ranking.
 
 Use the following baseline model. Define the weight and positive half-life as named application constants. Use the same time unit for age and half-life. Start with `update_weight = 1.0` and `update_half_life = 7 days`. Tune against representative collections. Both are internal constants. Do not expose them in v1 Settings.
 
@@ -57,7 +57,16 @@ recency = update_weight * exp(-ln(2) * update_age / update_half_life)
 frequency_score = log1p(usage_count) + recency
 ```
 
-The count is cumulative. The edit bonus halves each half-life. Refresh effective scores at ranking time and persist refreshed values without changing modification times. Resolve ties by newest update, then stable ID. Defer reordering during interaction until refresh or return. Restore the visible scroll anchor by ID. Compute secret scores only while unlocked.
+The count is cumulative. The edit bonus halves each half-life. Keep the plain exact formula; do not persist `frequency_score` or add factored/precomputed `exp` caching.
+
+Compute scores dynamically in memory against a single `rank_now` UTC snapshot with zero database writes on read:
+
+- Maintain two lightweight in-memory metadata vectors: `plain_meta` loaded once at startup from the partial covering index `idx_items_rank_meta ON items(deleted_at, kind, pinned, usage_count, updated_at, id) WHERE deleted_at IS NULL AND kind != 'secret'`, and `secret_meta` loaded on vault unlock and wiped immediately on lock (along with `cached_order`).
+- Update `usage_count` and/or `updated_at` in SQLite on committed write paths only (create, edit, autosave, copy or full-page open outside Trash, pin, delete, restore, purge, import, and backup restore reload), mirror the committed change in RAM, and mark `dirty = true`.
+- On Home load or explicit refresh (when `dirty` or `rank_now` advances), score `plain_meta` (plus `secret_meta` while unlocked) into compact tuples `(idx, pinned, score, updated_at)` and sort with `sort_unstable_by` (or partition with `select_nth_unstable_by(K)` and sort the top `K`, reusing the same `rank_now` snapshot if scrolling past `K`). Group pinned items ahead of unpinned only on unfiltered Home. Reversing Frequency reverses only `score`.
+- Cache the ordered ID list in `cached_order` for the active view and paginate display metadata and bounded excerpts from SQLite for the visible slice only.
+
+Resolve ties by newest `updated_at`, then ascending stable ID. Defer reordering during interaction until refresh or return. Restore the visible scroll anchor by ID. Compute secret scores only while unlocked.
 
 ## Verification
 

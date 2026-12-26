@@ -18,7 +18,7 @@ Use Argon2id (tuned for v1 latency and memory budgets) with a stored salt and KD
 
 Because a 4-digit PIN has only 10,000 combinations, v1 encryption provides casual/local privacy (keeping secrets out of plaintext SQLite, WAL, logs and crash reports) rather than strong offline brute-force resistance against a copy of the database or backup. Pair it with in-app failed-attempt cooldown.
 
-Limit plaintext secret row data to ID, type, lifecycle timestamps and deletion state. Encrypt the name, description, tags, pin, custom labels and values, private notes, expiry, search preferences, usage count and score. Expiry belongs inside the payload. Deletion time must support retention cleanup while locked.
+Limit plaintext secret row data to ID, type, creation timestamp, deletion state and deletion timestamp. Encrypt the name, description, tags, pin, custom labels and values, private notes, expiry, search preferences, update timestamp (`updated_at`) and usage count. Do not store a persisted `frequency_score`. Expiry belongs inside the payload. Deletion time must support retention cleanup while locked.
 
 Decrypt only in unlocked memory. Keep secret plaintext out of persistent indexes, ordinary exports, logs, error details and crash reports. Never expose secret metadata, matches, suggestions, counts or ranks while locked. Apply this rule to navigation history, cached previews and Trash.
 
@@ -30,7 +30,7 @@ Start locked on launch and restart. Lock on quit, manual request, inactivity and
 
 At 60 seconds remaining, show one discreet inline warning beside editor status if any secret draft is dirty. Show it immediately if changes begin later. Include inactive drafts. Avoid focus changes. Remove it when the risk ends. Explain that saving or continuing work prevents loss. Never delay a lock for confirmation. On lock:
 
-1. Invalidate pending vault work and clear decrypted data, selection, reveal state, sensitive filters and secret drafts, including drafts on inactive type tabs.
+1. Invalidate pending vault work and clear decrypted data, cached secret ranking metadata, cached result order (`cached_order`), selection, reveal state, sensitive filters and secret drafts, including drafts on inactive type tabs.
 2. Close secret details and return to safe results or the unlock prompt. Preserve unrelated work. Inform the user if an unsaved secret draft was discarded.
 3. Clear the owned clipboard value under the rule below. Remove the timer. Unlocking must not resurrect discarded drafts.
 

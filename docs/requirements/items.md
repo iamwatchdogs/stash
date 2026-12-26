@@ -4,7 +4,7 @@
 
 ## Stored fields
 
-Each item has a stable ID, type, title, optional description, tags, pin state, creation and update timestamps, deletion state and optional UTC deletion timestamp. Store usage count and frequency score as defined in [retrieval](retrieval.md#frequency-ranking). Pin and favorite refer to one property. Use **Pin** in the interface. Apply [vault storage rules](vault.md) to all secret fields.
+Each item has a stable ID, type, title, optional description, tags, pin state, creation and update timestamps, deletion state and optional UTC deletion timestamp. Store usage count as defined in [retrieval](retrieval.md#frequency-ranking); compute frequency scores dynamically. Pin and favorite refer to one property. Use **Pin** in the interface. Apply [vault storage rules](vault.md) to all secret fields.
 
 - A note contains Markdown source. Markdown is its only language. Treat source as untrusted. Render locally without executing embedded code or fetching remote resources.
 - A snippet contains one code block and a manually selected language. Preserve whitespace and indentation. The shared description holds the snippet description.
@@ -26,7 +26,7 @@ Create a separate in-memory draft for each type in a creation session. Switching
 
 ### Duplicate an item
 
-**Duplicate** opens an independent, unsaved editor of the source type. Require an unlocked vault before copying a secret. Suggest “Copy of {title}”. Copy source content, language, description, tags, ordered fields, private notes and expiry where applicable. Start unpinned with both private search flags off. Use normal masking. Cancellation leaves the source unchanged. Lock discards a secret copy. On first save assign a new ID, fresh timestamps, zero uses and a newly computed score.
+**Duplicate** opens an independent, unsaved editor of the source type. Require an unlocked vault before copying a secret. Suggest “Copy of {title}”. Copy source content, language, description, tags, ordered fields, private notes and expiry where applicable. Start unpinned with both private search flags off. Use normal masking. Cancellation leaves the source unchanged. Lock discards a secret copy. On first save assign a new ID, fresh timestamps and zero uses.
 
 ### Commit a revision
 
