@@ -19,27 +19,25 @@ Apply [category intersections](../requirements/retrieval.md#stackable-filters) b
 
 ### Pipeline
 
-```text
-User query
-    │
-    ▼
-Debounce (100–200 ms) + assign request generation
-    │
-    ▼
-Shared Rust tokenizer
-    │
-    ├── Ordinary FTS5 search (item_fts JOIN items)
-    │
-    └── Unlocked secret memory search (eligible fields only)
-             │
-             ▼
-       Merge and rank (shared comparator)
-             │
-             ▼
-      Apply stable ordering / explicit sort
-             │
-             ▼
-      Retrieve visible cards + excerpts from original source
+```mermaid
+flowchart TD
+    user_query["User query"]
+    debounce["Debounce (100–200 ms) + assign request generation"]
+    tokenizer["Shared Rust tokenizer"]
+    ordinary_fts["Ordinary FTS5 search (item_fts JOIN items)"]
+    secret_search["Unlocked secret memory search (eligible fields only)"]
+    merge_rank["Merge and rank (shared comparator)"]
+    apply_sort["Apply stable ordering / explicit sort"]
+    retrieve_cards["Retrieve visible cards + excerpts from original source"]
+
+    user_query --> debounce
+    debounce --> tokenizer
+    tokenizer --> ordinary_fts
+    tokenizer -->|"unlocked only"| secret_search
+    ordinary_fts --> merge_rank
+    secret_search --> merge_rank
+    merge_rank --> apply_sort
+    apply_sort --> retrieve_cards
 ```
 
 ### FTS5 mapping, Trash and repair

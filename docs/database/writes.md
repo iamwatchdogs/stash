@@ -6,22 +6,24 @@
 
 Model the active editor session as an explicit single-draft state machine in memory (parallel multi-draft creation sessions are [deferred post-v1](../FUTURES.md)):
 
-```text
-New clean draft
-      │
-      ▼
-Modified (dirty)
-      │
-      ▼
-  Validating ─── invalid ───► Dirty with field errors
-      │
-      ▼
-   Saving ────── failure ───► Dirty with recoverable error
-      │
-      ├── newer edit arrived ──► Dirty (keep newer changes)
-      │
-      ▼
-Committed clean
+```mermaid
+stateDiagram-v2
+    state "New clean draft" as NewClean
+    state "Modified (dirty)" as Dirty
+    state "Validating" as Validating
+    state "Dirty with field errors" as Invalid
+    state "Saving" as Saving
+    state "Dirty with recoverable error" as SaveFailed
+    state "Dirty (keep newer changes)" as DirtyNewer
+    state "Committed clean" as Committed
+
+    NewClean --> Dirty
+    Dirty --> Validating
+    Validating --> Invalid: invalid
+    Validating --> Saving
+    Saving --> SaveFailed: failure
+    Saving --> DirtyNewer: newer edit arrived
+    Saving --> Committed
 ```
 
 Retain in memory for the active draft:
@@ -83,31 +85,37 @@ Separating `revision` (write concurrency) from `updated_at` (user-visible histor
 
 **1. Earlier autosave completing after a newer edit (draft generation guard):**
 
-```text
-Revision 8 committed (clean baseline = rev 8)
-       │
-User edits → draft_gen 9 (dirty)
-       │
-Autosave starts (snapshot = draft_gen 9, expected_rev = 8)
-       │
-User edits → draft_gen 10 (dirty; newer content)
-       │
-Autosave completes (commits rev 9; returns draft_gen 9, committed_rev = 9)
-       │
-Reconcile: active draft_gen (10) != saved draft_gen (9)
-  → Update committed baseline to rev 9 / expected_rev = 9
-  → Keep draft_gen 10 OPEN and DIRTY
-  → Suspend any pending navigation/tab switch until draft_gen 10 resolves
+```mermaid
+sequenceDiagram
+    participant User
+    participant Draft as Editor draft
+    participant Save as Autosave
+
+    Note over Draft,Save: Revision 8 committed (clean baseline = rev 8)
+    User->>Draft: Edit (draft_gen 9, dirty)
+    Draft->>Save: Start autosave (snapshot = draft_gen 9, expected_rev = 8)
+    User->>Draft: Edit (draft_gen 10, dirty, newer content)
+    Save-->>Draft: Complete (commits rev 9, returns draft_gen 9, committed_rev = 9)
+    Note over Draft: Reconcile: active draft_gen (10) != saved draft_gen (9)
+    Note over Draft: Update committed baseline to rev 9 / expected_rev = 9
+    Note over Draft: Keep draft_gen 10 OPEN and DIRTY
+    Note over Draft: Suspend any pending navigation/tab switch until draft_gen 10 resolves
 ```
 
 **2. Counted copy interleaved with a content edit:**
 
-```text
-Committed: rev 8, usage_count 5, body "A"
-  ├─ User opens editor draft (body "A" → "B", expected_rev 8)
-  ├─ User copies item from card → atomic usage_count = 6 (rev stays 8, updated_at unchanged)
-  └─ Editor saves body "B" WHERE id = ? AND revision = 8 (omits usage_count column)
-Result: rev 9, body "B", usage_count 6 — both survive
+```mermaid
+sequenceDiagram
+    participant User
+    participant Draft as Editor draft
+    participant DB as SQLite
+
+    Note over DB: Committed: rev 8, usage_count 5, body "A"
+    User->>Draft: Open editor draft (body "A" to "B", expected_rev 8)
+    User->>DB: Copy item from card (atomic usage_count = 6)
+    Note over DB: rev stays 8, updated_at unchanged
+    Draft->>DB: Save body "B" WHERE id = ? AND revision = 8 (omits usage_count column)
+    Note over DB: Result: rev 9, body "B", usage_count 6 — both survive
 ```
 
 **3. Lock during a pending secret write:**

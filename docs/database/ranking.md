@@ -35,19 +35,18 @@ Implications for implementation:
 
 Maintain two separate lightweight vectors in Rust so locking can wipe secret data instantly without scanning ordinary entries:
 
-```text
-PlainMetadata (loaded once at startup from idx_items_rank_meta)
- ├── id (i64)
- ├── kind (Note | Snippet)
- ├── pinned (bool)
- ├── usage_count (u64/i64)
- └── updated_at (i64 UTC ms)
+```mermaid
+flowchart TD
+    plain_meta["PlainMetadata (loaded once at startup from idx_items_rank_meta)<br/>id (i64)<br/>kind (Note | Snippet)<br/>pinned (bool)<br/>usage_count (u64/i64)<br/>updated_at (i64 UTC ms)"]
+    secret_meta["Secret metadata (unlocked only; wiped on lock)"]
+    rust_scoring["Rust scoring"]
+    cached_order["cached_order (Vec&lt;ItemId&gt;)"]
+    visible_page["Visible page batch query"]
 
-ordinary metadata ────┐
-                      ├── Rust scoring ── cached_order (Vec<ItemId>)
-secret metadata ──────┘                           │
- (unlocked only; wiped on lock)                   ▼
-                                        Visible page batch query
+    plain_meta -->|"ordinary metadata"| rust_scoring
+    secret_meta -->|"unlocked only"| rust_scoring
+    rust_scoring --> cached_order
+    cached_order --> visible_page
 ```
 
 - **`plain_meta`:** loaded once at startup from the partial covering index `idx_items_rank_meta` (exact columns and predicate defined in [Frequency ranking](../requirements/retrieval.md#frequency-ranking)). Updated in memory after committed ordinary writes, usage increments, Trash, restore, purge and import.
