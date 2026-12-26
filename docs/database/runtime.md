@@ -25,6 +25,7 @@ Keep secret decryption, full-body loading, rendering, routine index rebuilds, fu
 | `journal_mode` | WAL | Establish on the writable database and verify when opening other handles. Readers can coexist with a writer. |
 | `synchronous` | FULL on writers | Preserve commit durability. NORMAL can lose recent commits on power loss. |
 | `foreign_keys` | ON per connection | Enforce association integrity even during import and maintenance. |
+| `recursive_triggers` | ON per connection | Ensure `BEFORE DELETE` triggers (such as `trg_vault_no_delete_with_secrets`) also fire on implicit `INSERT OR REPLACE` conflict deletes. |
 | `secure_delete` | ON | Reduce ordinary remnants. Verify FTS behavior independently of this setting. |
 | `mmap_size` | 0 | Contain the resident footprint observed in the mapped trial. |
 | `page_size`, `cache_size` | SQLite defaults | Record actual values, often 4096-byte pages. Avoid rewriting existing files for speculative tuning. |

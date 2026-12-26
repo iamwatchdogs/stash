@@ -22,7 +22,7 @@ See [backup measurements](evidence.md#backup-measurements) for host-to-host late
 3. Drop the `Backup` handle and destination connection, reopen the temporary snapshot to convert `PRAGMA journal_mode=DELETE`, close it, then reopen read-only (`trusted_schema=OFF`) to validate:
    - `PRAGMA application_id` and `PRAGMA user_version` match expectations.
    - `PRAGMA integrity_check` returns `ok`.
-   - Explicit `CHECK` invariants pass (mandatory under `trusted_schema=OFF`; see [restore validation](#phase-0-stage-and-validate)).
+   - Explicit `CHECK` and cross-table invariants pass (mandatory for non-trusted/UDF `CHECK` expressions and app invariants; see [restore validation](#phase-0-stage-and-validate)).
    - `PRAGMA foreign_key_check` returns zero rows.
    - `maintenance_state.last_item_id` is `>=` every live/trashed `items.id` and `secrets.id`, and `items.id` and `secrets.id` are disjoint.
    - `item_fts` row IDs match `items.id`.
@@ -60,7 +60,7 @@ Leave the live collection running and untouched:
    - `PRAGMA user_version` is a supported version (reject unknown versions and downgrades).
    - Expected tables and indexes match that version's schema.
    - `PRAGMA integrity_check` returns `ok`.
-   - **Explicit `CHECK` and invariant queries** run manually (`PRAGMA integrity_check` skips `CHECK` expressions when `trusted_schema=OFF`).
+   - **Explicit `CHECK` and invariant queries** run manually (defense in depth: covers non-trusted/UDF `CHECK` expressions skipped under `trusted_schema=OFF` as well as cross-table and application invariants such as `last_item_id`, disjoint IDs, `item_fts` parity, calendar dates, Unicode rules, and `vault` bounds).
    - `PRAGMA foreign_key_check` returns zero rows.
    - `maintenance_state.last_item_id` is `>=` every `items.id` and `secrets.id`, with disjoint IDs across both tables.
    - `item_fts` row IDs match `items.id` (ordinary live and trashed rows).

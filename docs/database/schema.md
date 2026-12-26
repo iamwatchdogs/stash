@@ -30,6 +30,7 @@ Execute once on a confirmed-empty database with `foreign_keys = ON` and `trusted
 
 ```sql
 PRAGMA foreign_keys = ON;
+PRAGMA recursive_triggers = ON;
 PRAGMA trusted_schema = OFF;
 
 BEGIN IMMEDIATE;
@@ -232,7 +233,9 @@ SQLite guards structural integrity inside the database file under `foreign_keys 
 
 Table definitions live in [Canonical v1 bootstrap](#canonical-v1-bootstrap). Key application rules for ordinary records:
 
-- `items.title`, `tags.display_name`, and `tags.normalized_name`: SQLite's `trim()` trims ASCII spaces only; Rust enforces full Unicode trimming and [title/tag validation](../requirements/items.md#titles-and-tags) before persistence.
+- `items.title`, `items.language` (snippet), `tags.display_name`, `tags.normalized_name`, and `settings.key`: SQLite's `trim()` trims ASCII spaces only (so `\t`, `\n`, and `\u00a0` pass `length(trim(...)) > 0`); Rust enforces full Unicode trimming and [title/tag validation](../requirements/items.md#titles-and-tags) before persistence.
+- **No `INSERT OR REPLACE` on `items` or `secrets`.** Always use `INSERT` or `UPDATE ... WHERE id = ? AND revision = ?`. Conflict replacement triggers implicit deletes that cascade `item_tags` and, under `recursive_triggers = OFF`, bypass `BEFORE UPDATE` immutability triggers (`kind`, `id`, `created_at`).
+- **Bind native typed parameters.** SQLite `STRICT` still permits lossless affinity coercion (e.g., `'10'` or `1.0` into `INTEGER`) and `ANY` permits `Inf`. Bind native Rust types and reject non-finite floats (`NaN`, `Inf`, `-Inf`) in `settings` validation.
 - `item_fts`: `rowid` matches `items.id`; `heading` and `detail` hold pretokenized text from [search indexing](retrieval.md#search). Maintain one row per ordinary item, including Trash.
 
 ### Original source and body co-location

@@ -33,7 +33,7 @@ Maintain two separate in-memory vectors so locking wipes secret metadata immedia
 
 ```mermaid
 flowchart TD
-    plain_meta["PlainMetadata (loaded once at startup from idx_items_rank_meta)<br/>id (i64)<br/>kind (Note | Snippet)<br/>pinned (bool)<br/>usage_count (u64/i64)<br/>updated_at (i64 UTC ms)"]
+    plain_meta["PlainMetadata (loaded once at startup from idx_items_rank_meta)<br/>id (i64)<br/>kind (Note | Snippet)<br/>pinned (bool)<br/>usage_count (i64)<br/>updated_at (i64 UTC ms)"]
     secret_meta["Secret metadata (unlocked only; wiped on lock)"]
     rust_scoring["Rust scoring"]
     cached_order["cached_order (Vec&lt;ItemId&gt;)"]
