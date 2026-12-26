@@ -30,20 +30,21 @@ Start locked on launch and restart. Lock on quit, manual request, inactivity and
 
 At 60 seconds remaining, show one discreet inline warning beside editor status if any secret draft is dirty. Show it immediately if changes begin later. Include inactive drafts. Avoid focus changes. Remove it when the risk ends. Explain that saving or continuing work prevents loss. Never delay a lock for confirmation. On lock:
 
-1. Invalidate pending vault work and clear decrypted data, cached secret ranking metadata, cached result order (`cached_order`), selection, reveal state, sensitive filters and secret drafts, including drafts on inactive type tabs.
-2. Close secret details and return to safe results or the unlock prompt. Preserve unrelated work. Inform the user if an unsaved secret draft was discarded.
+1. Invalidate pending vault work and clear decrypted data, cached secret ranking metadata, cached result order (`cached_order`), selection, reveal state, secret-only tags, and secret drafts, including drafts on inactive type tabs. Apply the [two-layer filter rules](retrieval.md#stackable-filters) to active filters and Back history.
+2. Close secret details and apply the resulting destination (locked scope, filtered accessible results with inline banner, or unfiltered Home/Trash redirect for a secret-only tag). Preserve unrelated work. Inform the user if an unsaved secret draft was discarded.
 3. Clear the owned clipboard value under the rule below. Remove the timer. Unlocking must not resurrect discarded drafts.
 
-Give one discreet, accessible notice when automatic lock interrupts work. Use the most specific applicable message. Never include item names, counts or query text.
+Emit one discreet, accessible toast on every vault lock transition (manual or automatic, excluding quit). Use the most specific applicable message. Never include item names, tag names, counts or query text.
 
 | Interrupted work | Notice and destination |
 | --- | --- |
 | Reading or previewing a secret | “Vault locked.” Close the document and restore safe results. |
 | Active dirty secret | “Vault locked. Unsaved secret changes were discarded.” Return to safe results or a remaining ordinary draft. |
 | Editing another type with a dirty secret draft | “Vault locked. The unsaved secret draft was discarded.” Keep the current editor, caret and draft. |
-| Searching unlocked secret fields | “Vault locked. Secret search is unavailable.” Refresh accessible results. Preserve a restricted scope behind Unlock. |
+| Searching unlocked secret fields | “Vault locked. Secret search is unavailable.” Refresh accessible results. Keep a pure `Type = [Secrets]` or `Expiry` scope temporarily behind Unlock. |
+| All other locks (manual, idle on ordinary view, mixed `Type`, or secret-only tag redirect) | “Vault locked.” Keep the applicable view or redirect to unfiltered Home/Trash. |
 
-Prioritize draft loss over a reading notice. Apply search feedback to an explicitly secret-scoped search or one using unlocked secret fields regardless of matches.
+Prioritize notices in order: draft loss > reading or preview > secret search > generic “Vault locked.” Apply search feedback to an explicitly `Type = [Secrets]`/`Expiry` search or a nonempty query using unlocked secret fields regardless of matches, **except** never apply it to secret-only tag redirects or mixed `Type` views (emit “Vault locked.” so no tag existence or secret presence leaks).
 
 ## Reveal and copy
 

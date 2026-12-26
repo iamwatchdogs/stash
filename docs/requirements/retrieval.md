@@ -24,11 +24,21 @@ An empty category imposes no restriction. Combine categories with AND. Combine m
 | Tags | Existing accessible tags. |
 | Language | Languages used by saved snippets. Any selection limits matches to snippets. |
 | Pinned | Require a pinned item when enabled. |
-| Expiry | Select any combination of Expired, Upcoming and No expiry. Combine with OR. Expired includes the exact deadline. Limits matches to unlocked secrets. Upcoming means a future expiry. |
+| Expiry | Select any combination of Expired, Upcoming and No expiry. Combine with OR. Expired includes the exact deadline. Limits matches to unlocked secrets. Upcoming means a future expiry. Any active `Expiry` selection is a pure secret scope on lock. |
 
 Disable incompatible choices and keep them visible. Give each a short tooltip on hover and keyboard focus. Expose the reason to assistive technology. For example, “Language is available only for snippets.” For example, Notes alone disables Language and Expiry. Language and Expiry exclude each other. With a mixed type selection, enable a category if its type is included. Applying it narrows the intersection. Never silently clear a conflicting selection. Let the user remove it first.
 
-Selecting Secrets while locked starts setup or unlock. Locking invalidates secret-only suggestions, filters, counts and cached results. Remove sensitive selections from all saved workspace state. If a secret scope becomes unavailable, show a locked state with Unlock or Clear filters. Avoid silently broadening a constrained search.
+Selecting Secrets while locked starts setup or unlock. On lock, apply a two-layer filter rule separating **in-session saved workspace state & Back history** (which never retain secret-only scopes) from the **current temporary in-memory view** (which is preserved across Home ↔ Search switches, dropped on other navigation such as Back, Settings, Help, Trash or Editor, dropped on Escape on a locked scope, and dropped on quit; all filters reset on restart per [Data lifecycle](lifecycle.md#startup-and-shutdown)):
+
+| Active filter on lock | Current in-memory view | In-session saved state & Back history | Destination |
+| --- | --- | --- | --- |
+| `Type = [Secrets]` | Keep temporarily behind **Unlock** / **Clear filters** | Remove `Secrets` | Locked view + lock toast |
+| `Expiry = [...]` (any `Type`) | Keep temporarily behind **Unlock** / **Clear filters** | Remove `Expiry` (and `Secrets` if present); ordinary shared tags remain | Locked view + lock toast |
+| Mixed `Type` (e.g., `[Notes, Secrets]`, no `Expiry`, no secret-only tag) | Show accessible types + inline banner (*“Secrets are hidden while locked.”* + **Unlock**; no secret count); keep `Secrets` temporarily in memory so **Unlock** re-adds it | Remove `Secrets`, keep accessible types | Filtered accessible results + `"Vault locked."` toast |
+| Shared/ordinary `Tags` (present on ≥ 1 accessible item in the current collection) | Keep tag filter, re-run against accessible items only (no secret count) | Keep tag filter | Filtered accessible results + lock toast |
+| Any secret-only `Tag` (present on 0 accessible items in the current collection) | Immediately clear from memory and clear the query | Immediately remove from saved state & Back history | Redirect to unfiltered Home (or unfiltered Trash when locking in Trash) + `"Vault locked."` toast (or higher-priority draft-loss toast) |
+
+Clearing a secret-only tag and redirecting takes strict precedence over `Type = [Secrets]`, `Expiry` and mixed `Type` so neither tag name nor existence is ever leaked. Never show *“No items match these filters”* or a secret-specific **Unlock** prompt for a secret-only tag. Trash applies the same two-layer rules independently against Trash items. On lock, also invalidate secret-only suggestions, counts and cached results. The closed **Filter** button counts visible active filters only. When locking while inside the Editor, return to the stripped saved workspace state (or unfiltered Home if a secret-only tag had been active).
 
 ## Sorting and persistence
 
@@ -43,7 +53,7 @@ Offer Frequency, Updated, Created and Title in ordinary collections. In Trash of
 
 Pinning groups items ahead of unpinned items only on unfiltered Home. Apply the chosen sort inside each group. Search, filtered views and Trash sort across all matches. Keep the creation action outside ranking.
 
-Retain an explicit sort while editing a nonempty query. Clearing it restores the workspace's empty-query default. Changing or clearing filters preserves the query, sort and direction. Share filters between Home and Search. Keep Home's sort separately. Restore it on return. Keep Trash independent. Clear temporary state and restore defaults on restart.
+Retain an explicit sort while editing a nonempty query. Clearing it restores the workspace's empty-query default. Changing or clearing filters preserves the query, sort and direction. Share filters between Home and Search (including a temporary in-memory locked secret scope while staying inside Home/Search, dropped on other navigation or quit). Keep Home's sort separately. Restore it on return. Keep Trash independent. Clear temporary state and restore defaults on restart.
 
 ## Frequency ranking
 

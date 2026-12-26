@@ -69,6 +69,7 @@ Stack up to three toasts at the bottom right. Consolidate repeated informational
 | Event | Response |
 | --- | --- |
 | Copy or save and return | 2-second confirmation |
+| Vault lock (manual or automatic, excluding quit) | 2-second discreet accessible notice (consolidated on repeated locks; no item names, tag names, counts or query text) |
 | Restore or first successful save of a duplicate | 3-second confirmation instead of a generic save toast |
 | Move to Trash | 5-second confirmation with Undo |
 | Autosave | Inline status only |
